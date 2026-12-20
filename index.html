@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VoxBridge — AI Live Filters, Photo/Video Editor & Sound Magic</title>
+  <title>VoxBridge — AI Live Filters, Photo-to-Video & Sound Magic</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="icon.svg" type="image/svg+xml" />
   <style>
@@ -25,1322 +25,855 @@
     body { background: #020617; color: var(--text-main); display: flex; justify-content: center; align-items: center; min-height: 100vh; }
 
     .app-shell {
-      width: 100%; max-width: 440px; height: 100vh; max-height: 880px;
+      width: 100%; max-width: 460px; height: 100vh; max-height: 860px;
       background: var(--bg-dark); display: flex; flex-direction: column;
-      border: 1px solid var(--border); position: relative; overflow: hidden;
-      box-shadow: 0 25px 60px rgba(0,0,0,0.9);
+      border: 1px solid var(--border); overflow: hidden; position: relative;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.85);
     }
-    @media (min-width: 460px) { .app-shell { height: 94vh; border-radius: 28px; } }
 
-    /* Camera & Media Filters */
+    header {
+      padding: 12px 16px; background: rgba(19, 27, 46, 0.96);
+      border-bottom: 1px solid var(--border); display: flex;
+      justify-content: space-between; align-items: center; z-index: 10;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; }
+    .brand-icon {
+      width: 30px; height: 30px; border-radius: 8px;
+      background: linear-gradient(135deg, var(--primary), var(--purple));
+      display: flex; align-items: center; justify-content: center; font-weight: bold;
+    }
+    .brand h1 { font-size: 16px; font-weight: 800; }
+
+    .wallet-bar { display: flex; align-items: center; gap: 6px; }
+    .coin-pill {
+      background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.4);
+      color: #fbbf24; padding: 4px 9px; border-radius: 20px; font-size: 12px; font-weight: 700;
+      cursor: pointer;
+    }
+    .diamond-pill {
+      background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #38bdf8; padding: 4px 9px; border-radius: 20px; font-size: 12px; font-weight: 700;
+      cursor: pointer;
+    }
+
+    main { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; }
+    main::-webkit-scrollbar { width: 4px; }
+    main::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    .screen { display: none; flex-direction: column; gap: 14px; }
+    .screen.active { display: flex; }
+
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 10px;
+    }
+
+    .section-title { font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+
+    textarea, input[type="text"], select {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px 12px; color: var(--text-main); font-size: 14px; outline: none;
+    }
+    textarea { min-height: 60px; resize: none; }
+
+    .btn {
+      padding: 10px 14px; border-radius: 12px; border: none; font-weight: 700; font-size: 13px;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      transition: 0.2s; color: white;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: linear-gradient(135deg, var(--primary), var(--purple)); }
+    .btn-green { background: var(--green); color: #022c22; }
+    .btn-gold { background: linear-gradient(135deg, #f59e0b, #d97706); color: #1e1b4b; }
+    .btn-red { background: var(--red); }
+    .btn-outline { background: var(--bg-input); border: 1px solid var(--border); color: var(--text-main); }
+    .btn-sm { padding: 6px 10px; font-size: 11px; border-radius: 9px; }
+
+    /* Filters & Studio Preview */
+    .filter-strip { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+    .filter-chip {
+      padding: 6px 10px; border-radius: 20px; font-size: 11px; font-weight: 700;
+      background: var(--bg-input); border: 1px solid var(--border); color: var(--text-muted);
+      cursor: pointer; white-space: nowrap;
+    }
+    .filter-chip.active { background: var(--primary); color: white; border-color: #60a5fa; }
+
+    .studio-preview {
+      position: relative; width: 100%; min-height: 190px; max-height: 280px;
+      background: #020617; border-radius: 12px; overflow: hidden; display: flex;
+      align-items: center; justify-content: center; border: 1px solid var(--border);
+    }
+    .studio-preview img, .studio-preview video, .studio-preview canvas {
+      width: 100%; max-height: 280px; object-fit: cover; transition: filter 0.2s;
+    }
+    .overlay-text-badge {
+      position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
+      background: rgba(0,0,0,0.65); color: #fff; padding: 5px 14px; border-radius: 8px;
+      font-weight: 800; font-size: 15px; text-align: center; pointer-events: none;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.9); max-width: 90%;
+    }
+
+    /* CSS Filter Presets */
     .f-none { filter: none; }
-    .f-glow { filter: brightness(1.18) contrast(1.06) saturate(1.25); }
-    .f-warm { filter: sepia(0.32) saturate(1.45) brightness(1.06); }
-    .f-cool { filter: hue-rotate(185deg) saturate(1.15) brightness(1.05); }
+    .f-beauty { filter: brightness(1.12) contrast(1.05) saturate(1.18) blur(0.2px); }
+    .f-warm { filter: sepia(0.28) saturate(1.35) brightness(1.06); }
+    .f-cool { filter: hue-rotate(15deg) saturate(1.2) contrast(1.08); }
     .f-vintage { filter: sepia(0.55) contrast(1.15) brightness(0.95); }
     .f-bw { filter: grayscale(1) contrast(1.25); }
 
-    /* Onboarding */
-    .onboarding {
-      position: absolute; inset: 0; background: linear-gradient(160deg, #0f172a 0%, #1e1b4b 100%);
-      z-index: 200; padding: 24px; display: flex; flex-direction: column; justify-content: center; gap: 15px;
-    }
-    .onboarding.hidden { display: none; }
-    .ob-logo {
-      width: 66px; height: 66px; border-radius: 20px; margin: 0 auto;
-      background: linear-gradient(135deg, var(--primary), var(--purple));
-      display: flex; align-items: center; justify-content: center; font-size: 32px;
-      box-shadow: 0 10px 25px rgba(124, 58, 237, 0.5);
-    }
-    .field-group { display: flex; flex-direction: column; gap: 5px; }
-    .field-group label { font-size: 12px; color: var(--text-muted); font-weight: 600; }
-    .input-ctrl {
-      background: rgba(15, 23, 42, 0.85); border: 1px solid #334155; color: white;
-      padding: 11px 14px; border-radius: 12px; font-size: 14px; outline: none; width: 100%;
-    }
-
-    /* Header */
-    .header {
-      background: linear-gradient(135deg, #131b2e, #090d16);
-      padding: 10px 14px; display: flex; justify-content: space-between; align-items: center;
-      border-bottom: 1px solid var(--border);
-    }
-    .brand { display: flex; align-items: center; gap: 9px; }
-    .logo-sm {
-      width: 34px; height: 34px; border-radius: 10px;
-      background: linear-gradient(135deg, var(--primary), var(--purple));
-      display: flex; align-items: center; justify-content: center; font-size: 17px;
-    }
-    .brand h1 { font-size: 15px; font-weight: 800; }
-    .brand small { font-size: 10px; color: var(--green); display: block; }
-    .badges { display: flex; gap: 5px; }
-    .pill {
-      background: var(--bg-input); border: 1px solid var(--border);
-      padding: 4px 9px; border-radius: 20px; font-size: 11px; font-weight: 700; cursor: pointer; color: white;
-    }
-
-    /* Screens */
-    .screen { flex: 1; display: none; flex-direction: column; overflow-y: auto; }
-    .screen.active { display: flex; }
-
-    /* Lang & Sound Magic Bar */
-    .lang-bar {
-      background: var(--bg-card); padding: 7px 10px; display: flex; justify-content: space-between;
-      align-items: center; border-bottom: 1px solid var(--border); font-size: 11.5px; gap: 4px;
-    }
-    .lang-bar select {
-      background: var(--bg-input); color: white; border: 1px solid #334155;
-      padding: 4px 6px; border-radius: 8px; font-size: 11.5px; outline: none;
-    }
-
-    /* Follow Button */
-    .follow-btn {
-      background: var(--primary); color: white; border: none; padding: 4px 11px;
-      border-radius: 14px; font-size: 11px; font-weight: 700; cursor: pointer;
-    }
-    .follow-btn.following {
-      background: var(--bg-input); color: var(--green); border: 1px solid var(--green);
-    }
-
-    /* Chat */
-    .messages { flex: 1; padding: 12px; display: flex; flex-direction: column; gap: 11px; overflow-y: auto; }
-    .bubble { max-width: 86%; padding: 10px 13px; border-radius: 16px; font-size: 13.5px; line-height: 1.45; }
-    .sent { align-self: flex-end; background: linear-gradient(135deg, var(--primary), #1d4ed8); border-bottom-right-radius: 4px; }
-    .received { align-self: flex-start; background: var(--bg-card); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
-    .trans-box {
-      margin-top: 6px; padding-top: 6px; border-top: 1px dashed rgba(255,255,255,0.25);
-      font-size: 12.5px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
-    }
-    .tts-btn { background: rgba(255,255,255,0.2); border: none; color: white; width: 26px; height: 26px; border-radius: 50%; cursor: pointer; flex-shrink: 0; }
-    .gift-alert {
-      align-self: center; background: linear-gradient(135deg, rgba(124,58,237,0.3), rgba(245,158,11,0.3));
-      border: 1px solid var(--gold); padding: 6px 13px; border-radius: 20px; font-size: 11.5px; font-weight: 700; color: #fde68a;
-    }
-
-    .input-bar {
-      padding: 8px; background: var(--bg-card); border-top: 1px solid var(--border);
-      display: flex; align-items: center; gap: 6px;
-    }
-    .circle-btn {
-      width: 35px; height: 35px; border-radius: 50%; border: none; background: var(--bg-input);
-      color: white; font-size: 15px; cursor: pointer; flex-shrink: 0;
-    }
-    .circle-btn.rec { background: var(--red); animation: pulse 1s infinite; }
-    @keyframes pulse { 50% { transform: scale(1.12); } }
-    .chat-txt {
-      flex: 1; background: var(--bg-input); border: 1px solid #334155; color: white;
-      padding: 8px 12px; border-radius: 20px; outline: none; font-size: 13px;
-    }
-    .btn {
-      background: var(--primary); color: white; border: none; padding: 8px 12px;
-      border-radius: 12px; font-weight: 700; font-size: 12px; cursor: pointer;
-    }
-
-    /* Photo & Video Studio Editor */
-    .post-composer {
-      background: var(--bg-card); padding: 11px; border-bottom: 1px solid var(--border);
-      display: flex; flex-direction: column; gap: 8px;
-    }
-    .post-textarea {
-      background: var(--bg-input); border: 1px solid #334155; color: white;
-      border-radius: 12px; padding: 8px 11px; font-size: 13px; resize: none; outline: none; min-height: 46px;
-    }
-    .studio-box {
-      display: none; flex-direction: column; gap: 8px; background: #0b1120;
-      border: 1px solid var(--purple); border-radius: 14px; padding: 9px;
-    }
-    .media-stage {
-      position: relative; border-radius: 10px; overflow: hidden; background: #000;
-      max-height: 210px; display: flex; justify-content: center; align-items: center;
-    }
-    .media-stage img, .media-stage video { width: 100%; max-height: 210px; object-fit: cover; display: none; }
-    .overlay-caption {
-      position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
-      background: rgba(0,0,0,0.68); color: #fde68a; padding: 4px 12px; border-radius: 14px;
-      font-weight: 800; font-size: 13px; text-align: center; pointer-events: none; max-width: 90%;
-      display: none;
-    }
-    .filter-strip {
-      display: flex; gap: 6px; overflow-x: auto; padding-bottom: 3px;
-    }
-    .chip {
-      background: var(--bg-input); border: 1px solid #334155; color: #e2e8f0;
-      padding: 4px 9px; border-radius: 12px; font-size: 11px; white-space: nowrap; cursor: pointer;
-    }
-    .chip.active { border-color: var(--gold); background: rgba(245, 158, 11, 0.2); color: #fde68a; font-weight: 700; }
-
-    .post-feed { padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+    /* Feed Posts */
     .post-card {
-      background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 12px;
-      display: flex; flex-direction: column; gap: 8px; position: relative;
-    }
-    .post-media-wrap { position: relative; border-radius: 12px; overflow: hidden; background: #000; }
-    .post-media { width: 100%; max-height: 250px; object-fit: cover; display: block; }
-    .post-head { display: flex; justify-content: space-between; align-items: center; }
-    .post-author { display: flex; align-items: center; gap: 8px; }
-    .avatar-sm {
-      width: 34px; height: 34px; border-radius: 50%; background: var(--bg-input);
-      display: flex; align-items: center; justify-content: center; font-size: 18px;
-    }
-    .post-trans-result {
-      background: rgba(37, 99, 235, 0.14); border-left: 3px solid var(--primary);
-      padding: 8px 10px; border-radius: 8px; font-size: 12.5px; display: none;
-    }
-    .post-actions { display: flex; gap: 8px; align-items: center; border-top: 1px solid var(--border); padding-top: 8px; }
-
-    /* Live Screen */
-    .live-box { flex: 1; padding: 10px; display: flex; flex-direction: column; gap: 8px; background: radial-gradient(circle at top, #1e1b4b, #090d16 70%); }
-    .timer-card {
-      background: rgba(19, 27, 46, 0.92); border: 1px solid var(--border); padding: 7px 11px;
-      border-radius: 14px; display: flex; justify-content: space-between; align-items: center;
-    }
-    .clock { font-family: monospace; font-size: 18px; font-weight: 800; color: var(--green); }
-    .clock.warn { color: var(--red); }
-    .cam-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; height: 155px; }
-    .cam-card {
       background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px;
-      position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden;
+      padding: 14px; display: flex; flex-direction: column; gap: 10px;
     }
-    #localVideo { width: 100%; height: 100%; object-fit: cover; display: none; }
-    .cam-badge { position: absolute; top: 7px; left: 7px; background: rgba(0,0,0,0.65); padding: 3px 7px; border-radius: 8px; font-size: 10px; z-index: 2; }
-    .cam-follow { position: absolute; bottom: 7px; right: 7px; z-index: 2; }
-    .caption-card {
-      background: rgba(15, 23, 42, 0.94); border: 1px solid var(--primary); border-radius: 13px;
-      padding: 9px; min-height: 76px; display: flex; flex-direction: column; gap: 4px;
+    .post-header { display: flex; justify-content: space-between; align-items: center; }
+    .user-info { display: flex; align-items: center; gap: 10px; }
+    .avatar {
+      width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center;
+      justify-content: center; font-weight: 800; font-size: 14px; color: white;
     }
-    .sfx-bar { display: flex; gap: 5px; justify-content: space-between; }
+    .lang-tag {
+      font-size: 10px; background: rgba(37, 99, 235, 0.2); color: #60a5fa;
+      padding: 3px 8px; border-radius: 10px; font-weight: 700;
+    }
+    .post-media-wrap { position: relative; border-radius: 12px; overflow: hidden; }
+    .post-media { width: 100%; max-height: 290px; object-fit: cover; display: block; border: 1px solid var(--border); }
+
+    /* Live Stage */
+    .live-stage {
+      position: relative; width: 100%; height: 270px; background: #020617;
+      border-radius: 16px; overflow: hidden; border: 1px solid var(--border);
+      display: flex; flex-direction: column; justify-content: space-between; padding: 12px;
+    }
+    #liveVideo {
+      position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+      transform: scaleX(-1); z-index: 1;
+    }
+    .live-overlay { position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: center; }
+    .live-badge { background: var(--red); padding: 4px 10px; border-radius: 8px; font-size: 11px; font-weight: 800; }
+    .live-subtitles {
+      position: relative; z-index: 2; background: rgba(9, 13, 22, 0.85);
+      backdrop-filter: blur(6px); padding: 10px 12px; border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+
+    /* Sound Magic Grid */
+    .sfx-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
     .sfx-btn {
-      flex: 1; background: var(--bg-input); border: 1px solid #334155; color: white;
-      padding: 5px 4px; border-radius: 10px; font-size: 11px; cursor: pointer; text-align: center;
+      background: var(--bg-input); border: 1px solid var(--border); border-radius: 10px;
+      padding: 8px 4px; color: var(--text-main); font-size: 11px; font-weight: 700;
+      cursor: pointer; text-align: center;
     }
-    .live-btns { display: flex; gap: 7px; justify-content: center; flex-wrap: wrap; margin-top: auto; }
+    .sfx-btn:active { background: var(--purple); }
 
-    /* Profile & Wallet */
-    .pad { padding: 14px; display: flex; flex-direction: column; gap: 11px; }
-    .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 13px; }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
-    .stat-box { background: var(--bg-dark); border: 1px solid var(--border); border-radius: 12px; padding: 8px 4px; text-align: center; }
-    .pkg { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); }
-    .pkg:last-child { border-bottom: none; }
-    .payout-badges { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0; }
-    .payout-tag {
-      background: var(--bg-dark); border: 1px solid #334155; padding: 4px 8px;
-      border-radius: 8px; font-size: 10.5px; color: #cbd5e1;
+    /* Nav */
+    nav {
+      display: flex; background: var(--bg-card); border-top: 1px solid var(--border);
+      padding: 8px 4px; justify-content: space-around;
     }
-
-    /* Bottom Nav */
-    .nav { background: var(--bg-card); border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 7px 0; }
-    .nav button { background: none; border: none; color: var(--text-muted); font-size: 10.5px; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; }
-    .nav button.active { color: #60a5fa; font-weight: 700; }
-    .nav button span:first-child { font-size: 17px; }
-
-    /* Modals */
-    .modal { position: absolute; inset: 0; background: rgba(0,0,0,0.85); display: none; align-items: flex-end; padding: 14px; z-index: 60; }
-    .modal.open { display: flex; }
-    .sheet { background: var(--bg-card); border: 1px solid var(--border); width: 100%; border-radius: 22px; padding: 18px; max-height: 85vh; overflow-y: auto; }
-    .gifts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 14px 0; }
-    .gift-item { background: var(--bg-dark); border: 1px solid var(--border); border-radius: 12px; padding: 10px 4px; text-align: center; cursor: pointer; }
-
-    /* Toast */
-    .toast {
-      position: absolute; top: 38%; left: 50%; transform: translate(-50%, -50%) scale(0.8);
-      background: linear-gradient(135deg, var(--purple), var(--gold)); padding: 16px 24px;
-      border-radius: 22px; text-align: center; opacity: 0; pointer-events: none; transition: 0.3s; z-index: 100;
+    .nav-btn {
+      background: none; border: none; color: var(--text-muted); font-size: 11px;
+      font-weight: 700; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer;
     }
-    .toast.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    .nav-btn.active { color: #60a5fa; }
+    .nav-btn span.ico { font-size: 18px; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: absolute; inset: 0; background: rgba(2, 6, 23, 0.88);
+      display: none; justify-content: center; align-items: flex-end; z-index: 50; padding: 12px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-sheet {
+      width: 100%; background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 12px;
+      max-height: 88vh; overflow-y: auto;
+    }
+    .gift-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .gift-item {
+      background: var(--bg-input); border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px 6px; text-align: center; cursor: pointer;
+    }
+    .gift-item:hover { border-color: var(--gold); }
+
+    .float-gift {
+      position: absolute; bottom: 90px; right: 20px; font-size: 36px; z-index: 30;
+      animation: floatUp 2s ease-out forwards; pointer-events: none;
+    }
+    @keyframes floatUp {
+      0% { transform: translateY(0) scale(0.7); opacity: 1; }
+      100% { transform: translateY(-140px) scale(1.4); opacity: 0; }
+    }
   </style>
 </head>
 <body>
-
 <div class="app-shell">
-  <!-- ONBOARDING -->
-  <div id="onboardingScreen" class="onboarding">
-    <div class="ob-logo">🎙️</div>
-    <div style="text-align:center;">
-      <h1 style="font-size:23px; font-weight:800;">VoxBridge</h1>
-      <p style="font-size:12.5px; color:#93c5fd; margin-top:4px;">AI Live Filters • Photo & Video Studio • Sound Magic</p>
-    </div>
-
-    <div class="field-group">
-      <label>Maqaa Guutuu (Full Name)</label>
-      <input id="regName" class="input-ctrl" type="text" placeholder="Fkn: Tolaa Gemechu" value="Tolaa Gemechu" />
-    </div>
-
-    <div class="field-group">
-      <label>Afaan Kee (Native Language)</label>
-      <select id="regLang" class="input-ctrl">
-        <option value="om" selected>🇪🇹 Afaan Oromoo</option>
-        <option value="am">🇪🇹 አማርኛ (Amharic)</option>
-        <option value="en">🇺🇸 English</option>
-        <option value="ar">🇸🇦 العربية (Arabic)</option>
-        <option value="zh">🇨🇳 中文 (Chinese)</option>
-      </select>
-    </div>
-
-    <div class="field-group">
-      <label>Biyya (Country)</label>
-      <select id="regCountry" class="input-ctrl">
-        <option value="🇪🇹 Ethiopia" selected>🇪🇹 Ethiopia</option>
-        <option value="🇺🇸 USA">🇺🇸 USA</option>
-        <option value="🇸🇦 Saudi Arabia">🇸🇦 Saudi Arabia</option>
-        <option value="🇦🇪 UAE">🇦🇪 UAE</option>
-        <option value="🇩🇪 Germany">🇩🇪 Germany</option>
-      </select>
-    </div>
-
-    <button class="btn" style="padding:13px; font-size:14.5px; background:linear-gradient(135deg, var(--primary), var(--purple));" onclick="completeRegistration()">
-      🚀 Appii Seeni (300 Free Coins + 3m Live Free)
-    </button>
-  </div>
-
-  <!-- HEADER -->
-  <div class="header">
+  <!-- Header -->
+  <header>
     <div class="brand">
-      <div class="logo-sm">🎙️</div>
-      <div>
-        <h1>VoxBridge</h1>
-        <small>● AI Filters & Sound Magic</small>
-      </div>
+      <div class="brand-icon">VB</div>
+      <h1>VoxBridge</h1>
     </div>
-    <div class="badges">
-      <div class="pill" onclick="goTab('wallet')">⏱️ <span id="uiMins">0</span>m</div>
-      <div class="pill" onclick="goTab('wallet')">🪙 <span id="uiCoins">300</span></div>
+    <div class="wallet-bar">
+      <div class="coin-pill" onclick="openModal('buyCoinsModal')">🪙 <span id="coinCount">250</span></div>
+      <div class="diamond-pill" onclick="openModal('cashOutModal')">💎 <span id="diamondCount">120</span></div>
     </div>
-  </div>
+  </header>
 
-  <!-- GLOBAL LANGUAGE & SOUND MAGIC BAR -->
-  <div class="lang-bar">
-    <div>
-      <select id="srcLang">
-        <option value="om" selected>🇪🇹 Oromoo</option>
-        <option value="am">🇪🇹 አማርኛ</option>
-        <option value="en">🇺🇸 English</option>
-        <option value="ar">🇸🇦 العربية</option>
-        <option value="zh">🇨🇳 中文</option>
-      </select>
-    </div>
-    <span style="cursor:pointer; font-weight:bold; color:#60a5fa;" onclick="swapLanguages()">⇄</span>
-    <div>
-      <select id="dstLang">
-        <option value="en" selected>🇺🇸 English</option>
-        <option value="om">🇪🇹 Oromoo</option>
-        <option value="am">🇪🇹 አማርኛ</option>
-        <option value="ar">🇸🇦 العربية</option>
-        <option value="zh">🇨🇳 中文</option>
-      </select>
-    </div>
-    <!-- Sound Magic Selector -->
-    <div>
-      <select id="soundMagicMode" title="Sound Magic Voice Changer">
-        <option value="normal">🎙️ Normal</option>
-        <option value="chipmunk">🐿️ Chipmunk</option>
-        <option value="robot">🤖 Robot</option>
-        <option value="deep">👹 Deep Bass</option>
-      </select>
-    </div>
-  </div>
-
-  <!-- GIFT ANIMATION -->
-  <div id="giftToast" class="toast">
-    <div id="toastIcon" style="font-size: 46px;">🦁</div>
-    <div id="toastLabel" style="font-weight: 800; margin-top: 4px;">Lion Sent!</div>
-  </div>
-
-  <!-- 1. CHAT & SOUND MAGIC TRANSLATION -->
-  <div id="tab-chat" class="screen active">
-    <div id="msgList" class="messages">
-      <div class="bubble received">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-          <strong style="font-size:12px; color:#93c5fd;">🇺🇸 Sarah Jenkins</strong>
-          <button class="follow-btn" data-user="sarah" onclick="toggleFollow('sarah', 'Sarah Jenkins')">+ Follow</button>
-        </div>
-        <div>Hello! Try Sound Magic (Chipmunk, Robot, Deep Bass) or edit your Photos & Videos!</div>
-        <div class="trans-box">
-          <span><strong>[Afaan Oromoo]:</strong> Akkam! Sound Magic (Chipmunk, Robot, Deep Bass) yaali ykn Suuraa fi Viidiyoo kee bareechii maxxansi!</span>
-          <button class="tts-btn" onclick="speak('Akkam! Baga gara VoxBridge nagaan dhufte.', 'om')">🔊</button>
-        </div>
-      </div>
-    </div>
-
-    <div class="input-bar">
-      <button class="circle-btn" onclick="openModal('giftModal')" title="Kennaa Ergi">🎁</button>
-      <button id="micBtn" class="circle-btn" onclick="recordChatVoice()" title="Sagalee Waraabi">🎙️</button>
-      <input id="txtInput" class="chat-txt" type="text" placeholder="Afaan keetiin barreessi..." onkeypress="if(event.key==='Enter') sendChat()" />
-      <button class="btn" onclick="sendChat()">Ergi</button>
-    </div>
-  </div>
-
-  <!-- 2. PHOTO & VIDEO STUDIO EDITOR + POSTS -->
-  <div id="tab-posts" class="screen">
-    <div class="post-composer">
-      <textarea id="postInput" class="post-textarea" placeholder="Ibsa suuraa/viidiyoo ykn yaada kee barreessi..."></textarea>
-
-      <!-- PHOTO & VIDEO STUDIO EDITOR -->
-      <div id="studioBox" class="studio-box">
+  <main>
+    <!-- SCREEN 1: FEED & STUDIO -->
+    <section id="feedScreen" class="screen active">
+      <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center;">
-          <span style="font-size:11.5px; font-weight:800; color:#c084fc;">🎨 Photo & Video Studio Editor</span>
-          <button onclick="clearStudioMedia()" style="background:var(--red); color:white; border:none; border-radius:8px; padding:2px 8px; font-size:11px; cursor:pointer;">✕ Haqi</button>
+          <span class="section-title">🎬 Studio: Post, Filter & Photo-to-Video</span>
+          <select id="postLang" style="width:auto; padding:4px 8px; font-size:11px;">
+            <option value="om-ET">Afaan Oromoo</option>
+            <option value="am-ET">አማርኛ</option>
+            <option value="en-US">English</option>
+            <option value="ar-SA">العربية</option>
+            <option value="so-SO">Soomaali</option>
+          </select>
         </div>
 
-        <div class="media-stage">
-          <img id="photoPreviewEl" alt="Preview" />
-          <video id="videoPreviewEl" controls playsinline></video>
-          <div id="overlayCaptionPreview" class="overlay-caption"></div>
+        <textarea id="postText" placeholder="Yaada kee barreessi... (AI gara afaan hundaatti hiika)"></textarea>
+
+        <!-- Media Upload Buttons -->
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn btn-outline btn-sm" style="flex:1;" onclick="document.getElementById('photoInput').click()">🖼️ Photo</button>
+          <button class="btn btn-outline btn-sm" style="flex:1;" onclick="document.getElementById('videoInput').click()">🎥 Video</button>
+          <button class="btn btn-primary btn-sm" style="flex:1.4;" onclick="document.getElementById('p2vInput').click()">✨ Photo ➔ Video</button>
+          <button class="btn btn-outline btn-sm" id="recPostVoiceBtn" onclick="toggleVoiceNote()">🎙️ Dub</button>
         </div>
+        <input type="file" id="photoInput" accept="image/*" hidden onchange="handleMediaSelect(event, 'image')" />
+        <input type="file" id="videoInput" accept="video/*" hidden onchange="handleMediaSelect(event, 'video')" />
+        <input type="file" id="p2vInput" accept="image/*" multiple hidden onchange="handlePhotoToVideoSelect(event)" />
 
-        <!-- Media Filters -->
-        <div class="filter-strip" id="studioFilterStrip">
-          <button class="chip active" onclick="setStudioFilter('f-none', this)">Normal</button>
-          <button class="chip" onclick="setStudioFilter('f-glow', this)">✨ Beauty Glow</button>
-          <button class="chip" onclick="setStudioFilter('f-warm', this)">🔥 Sunset Warm</button>
-          <button class="chip" onclick="setStudioFilter('f-cool', this)">❄️ Arctic Cool</button>
-          <button class="chip" onclick="setStudioFilter('f-vintage', this)">🎬 Vintage</button>
-          <button class="chip" onclick="setStudioFilter('f-bw', this)">🖤 B&W</button>
-        </div>
-
-        <!-- Brightness & Text Sticker Overlay -->
-        <div style="display:flex; gap:6px; align-items:center; font-size:11px;">
-          <span>☀️ Ifa:</span>
-          <input type="range" id="brightnessSlider" min="60" max="150" value="100" style="flex:1;" oninput="applyStudioAdjustments()" />
-          <input type="text" id="stickerTextInput" class="chat-txt" style="padding:5px 9px; font-size:11.5px;" placeholder="Barreeffama irra kaa'i..." oninput="updateStickerOverlay()" />
-        </div>
-      </div>
-
-      <!-- Select Photo / Video / Post Buttons -->
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:5px;">
-        <label class="btn" style="background:var(--bg-input); border:1px solid #334155; cursor:pointer; font-size:11.5px;">
-          🖼️ Photo
-          <input type="file" id="photoFileInput" accept="image/*" style="display:none;" onchange="handleMediaSelect(event, 'photo')" />
-        </label>
-        <label class="btn" style="background:var(--bg-input); border:1px solid #334155; cursor:pointer; font-size:11.5px;">
-          🎬 Video
-          <input type="file" id="videoFileInput" accept="video/*" style="display:none;" onchange="handleMediaSelect(event, 'video')" />
-        </label>
-        <button class="btn" style="flex:1; background:linear-gradient(135deg, var(--primary), var(--purple));" onclick="createNewPost()">
-          📢 Maxxansi (Post)
-        </button>
-      </div>
-    </div>
-
-    <div id="postFeed" class="post-feed">
-      <!-- Sample Post 1 -->
-      <div class="post-card">
-        <div class="post-head">
-          <div class="post-author">
-            <div class="avatar-sm">👩🏼‍💼</div>
-            <div>
-              <div style="font-size:13px; font-weight:700;">Sarah Jenkins 🇺🇸</div>
-              <div style="font-size:10.5px; color:var(--text-muted);">2m ago • English</div>
-            </div>
+        <!-- PHOTO TO VIDEO STUDIO -->
+        <div id="p2vBox" style="display:none; flex-direction:column; gap:8px; background:#0b1120; padding:10px; border-radius:12px; border:1px solid #3b82f6;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:12px; font-weight:800; color:#60a5fa;">✨ Photo-to-Video Converter (<span id="p2vCount">0</span> Photos)</span>
+            <button class="btn btn-red btn-sm" onclick="closeP2V()">✕</button>
           </div>
-          <button class="follow-btn" data-user="sarah" onclick="toggleFollow('sarah', 'Sarah Jenkins')">+ Follow</button>
-        </div>
-        <div style="font-size:13.5px; line-height:1.45;">
-          Ethiopia has such a rich culture and amazing coffee! I love connecting with friends from Oromia on VoxBridge.
-        </div>
-        <div id="trans-post-1" class="post-trans-result"></div>
-        <div class="post-actions">
-          <button class="btn" style="background:var(--bg-input); font-size:11.5px;" onclick="translateAndSpeakPost('post-1', 'Ethiopia has such a rich culture and amazing coffee! I love connecting with friends from Oromia on VoxBridge.', 'en')">
-            🔊 Hiiki & Ofiin Dubbisi
-          </button>
-          <button class="pill" onclick="likePost(this)">❤️ <span>24</span></button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 3. LIVE CALL WITH LIVE FILTERS & SOUND MAGIC -->
-  <div id="tab-live" class="screen">
-    <div class="live-box">
-      <div class="timer-card">
-        <div>
-          <div id="liveModeText" style="font-size:10.5px; color:var(--text-muted)">Daqiiqaa 3 Bilisaa (Free Trial)</div>
-          <div id="clockDisplay" class="clock">03:00</div>
-        </div>
-        <div style="display:flex; gap:5px; align-items:center;">
-          <label style="font-size:10.5px; display:flex; align-items:center; gap:3px; background:var(--bg-input); padding:4px 7px; border-radius:12px;">
-            <input type="checkbox" id="autoDubToggle" checked /> 🔊 Auto-Voice
-          </label>
-          <button class="pill" onclick="fastForwardPaywall()">⏩ 00:05</button>
-        </div>
-      </div>
-
-      <!-- LIVE CAMERA FILTERS BAR -->
-      <div class="filter-strip" id="liveFilterStrip">
-        <button class="chip active" onclick="setLiveFilter('f-none', this)">📷 Normal</button>
-        <button class="chip" onclick="setLiveFilter('f-glow', this)">✨ Beauty Glow</button>
-        <button class="chip" onclick="setLiveFilter('f-warm', this)">🔥 Warm</button>
-        <button class="chip" onclick="setLiveFilter('f-cool', this)">❄️ Cool</button>
-        <button class="chip" onclick="setLiveFilter('f-vintage', this)">🎬 Vintage</button>
-        <button class="chip" onclick="setLiveFilter('f-bw', this)">🖤 B&W</button>
-      </div>
-
-      <div class="cam-grid">
-        <div class="cam-card">
-          <span class="cam-badge" id="liveUserBadge">🇪🇹 Ati (Live)</span>
-          <video id="localVideo" autoplay muted playsinline class="f-none"></video>
-          <div id="myAvatar" style="font-size:38px;">🧑🏾‍💻</div>
-          <div id="myCamLabel" style="font-size:12px; margin-top:5px;">Tolaa</div>
-        </div>
-        <div class="cam-card">
-          <span class="cam-badge">🇺🇸 Sarah (EN)</span>
-          <div style="font-size:38px;">👩🏼‍💼</div>
-          <div style="font-size:12px; margin-top:5px;">Sarah Jenkins</div>
-          <button class="follow-btn cam-follow" data-user="sarah" onclick="toggleFollow('sarah', 'Sarah Jenkins')">+ Follow</button>
-        </div>
-      </div>
-
-      <!-- SOUND MAGIC EFFECTS BUTTONS -->
-      <div class="sfx-bar">
-        <button class="sfx-btn" onclick="playMagicSFX('applause')">👏 Harka Rukutuu</button>
-        <button class="sfx-btn" onclick="playMagicSFX('laugh')">😂 Kolfa</button>
-        <button class="sfx-btn" onclick="playMagicSFX('drum')">🥁 Dibbee</button>
-        <button class="sfx-btn" onclick="playMagicSFX('magic')">✨ Magic</button>
-      </div>
-
-      <div class="caption-card">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <span style="font-size:10.5px; color:#60a5fa; font-weight:700;">⚡ LIVE AI DUBBING + SOUND MAGIC</span>
-          <span id="liveMicStatus" style="font-size:10px; color:var(--green);">● Ready</span>
-        </div>
-        <div id="liveCaption" style="font-size:12px; line-height:1.4; color:#e2e8f0;">
-          Live Filter filadhu, sagalee jijjiiruuf gubbaadhaa <strong>Sound Magic</strong> filadhu, dubbadhu ykn barreessi!
-        </div>
-      </div>
-
-      <div style="display:flex; gap:5px; flex-direction:column;">
-        <button id="liveSpeakBtn" class="btn" style="width:100%; background:var(--purple); padding:9px;" onclick="speakInLive()">
-          🎙️ Live Irra Dubbadhu (Auto-Translate Voice)
-        </button>
-        <div style="display:flex; gap:5px;">
-          <input id="liveTxtInput" class="chat-txt" type="text" placeholder="Ykn asitti barreessiitii Sound Magic'n dubbisi..." onkeypress="if(event.key==='Enter') sendLiveText()" />
-          <button class="btn" onclick="sendLiveText()">🔊 Dubbisi</button>
-        </div>
-      </div>
-
-      <div class="live-btns">
-        <button id="liveActionBtn" class="btn" style="background:var(--green); color:#022c22;" onclick="toggleLive()">📹 Start Live</button>
-        <button class="btn" style="background:linear-gradient(135deg,var(--purple),var(--gold));" onclick="openModal('giftModal')">🎁 Send Gift</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 4. PROFILE, FOLLOWING & INTERNATIONAL WALLET -->
-  <div id="tab-wallet" class="screen">
-    <div class="pad">
-      <div class="card" style="text-align:center;">
-        <span style="background:var(--gold); color:#000; font-size:10.5px; font-weight:800; padding:3px 10px; border-radius:12px;">👑 VIP HOST & FOUNDER</span>
-        <h2 id="profName" style="font-size:18px; margin-top:7px;">Tolaa Gemechu</h2>
-        <p id="profMeta" style="font-size:12px; color:var(--text-muted);">🇪🇹 Ethiopia • Native: Afaan Oromoo</p>
-
-        <div class="grid-3">
-          <div class="stat-box">
-            <div style="font-size:16px; font-weight:800;" id="followersCount">4</div>
-            <div style="font-size:10.5px; color:var(--text-muted);">Followers</div>
+          <div class="studio-preview" style="min-height:200px;">
+            <canvas id="p2vCanvas" width="400" height="240"></canvas>
           </div>
-          <div class="stat-box">
-            <div style="font-size:16px; font-weight:800; color:#60a5fa;" id="followingCount">0</div>
-            <div style="font-size:10.5px; color:var(--text-muted);">Following</div>
+          <div style="display:flex; gap:6px;">
+            <select id="p2vMotion" style="font-size:11px; padding:6px;">
+              <option value="zoomIn">🔍 Motion: Zoom In</option>
+              <option value="zoomOut">🔭 Motion: Zoom Out</option>
+              <option value="pan">↔️ Motion: Pan Slide</option>
+            </select>
+            <select id="p2vMusic" style="font-size:11px; padding:6px;">
+              <option value="beat">🎵 Beat: Afrobeat Vibe</option>
+              <option value="chill">🎹 Beat: Chill Piano</option>
+              <option value="none">🔇 Sagalee Malee</option>
+            </select>
           </div>
-          <div class="stat-box">
-            <div style="font-size:16px; font-weight:800; color:var(--gold);" id="postsCount">1</div>
-            <div style="font-size:10.5px; color:var(--text-muted);">Posts</div>
+          <input type="text" id="p2vCaption" placeholder="Barreeffama viidiyoo irra oolu..." style="font-size:12px; padding:7px;" />
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-green btn-sm" style="flex:1;" id="renderP2VBtn" onclick="renderPhotoToVideo()">🎬 Video Uumi & Post Qopheessi</button>
+            <a id="downloadP2VLink" class="btn btn-gold btn-sm" style="display:none; text-decoration:none;" download="VoxBridge_Video.webm">⬇️ Download</a>
           </div>
+          <div id="p2vStatus" style="font-size:11px; color:#34d399; text-align:center;"></div>
+        </div>
+
+        <!-- PHOTO / VIDEO EDITOR STUDIO -->
+        <div id="mediaEditorBox" style="display:none; flex-direction:column; gap:8px; background:#0b1120; padding:10px; border-radius:12px; border:1px solid var(--border);">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:11px; font-weight:700; color:#60a5fa;">🎨 Photo & Video Filter Studio</span>
+            <button class="btn btn-red btn-sm" onclick="clearMedia()">✕ Haqi</button>
+          </div>
+
+          <div class="studio-preview">
+            <img id="previewImg" class="f-none" style="display:none;" />
+            <video id="previewVid" class="f-none" controls style="display:none;"></video>
+            <div id="previewOverlayText" class="overlay-text-badge" style="display:none;"></div>
+          </div>
+
+          <div class="filter-strip">
+            <button class="filter-chip active" onclick="setMediaFilter('f-none', this)">Normal</button>
+            <button class="filter-chip" onclick="setMediaFilter('f-beauty', this)">✨ Beauty</button>
+            <button class="filter-chip" onclick="setMediaFilter('f-warm', this)">☀️ Warm</button>
+            <button class="filter-chip" onclick="setMediaFilter('f-cool', this)">❄️ Cool</button>
+            <button class="filter-chip" onclick="setMediaFilter('f-vintage', this)">🎞️ Vintage</button>
+            <button class="filter-chip" onclick="setMediaFilter('f-bw', this)">🖤 B&W</button>
+          </div>
+
+          <div style="display:flex; align-items:center; gap:8px; font-size:11px; color:var(--text-muted);">
+            <span>☀️ Ifa:</span>
+            <input type="range" id="brightnessRange" min="60" max="150" value="100" style="flex:1;" oninput="updateBrightness()" />
+          </div>
+          <input type="text" id="stickerTextInput" placeholder="✍️ Barreeffama suuraa/viidiyoo irra kaa'i..." oninput="updateOverlayText()" style="font-size:12px; padding:7px;" />
+        </div>
+
+        <div id="voiceStatus" style="font-size:11px; color:#34d399; display:none;">🎙️ Dubbing qophaa'eera!</div>
+
+        <button class="btn btn-primary" onclick="publishPost()">🚀 Maxxansi (Publish)</button>
+      </div>
+
+      <div id="feedList" style="display:flex; flex-direction:column; gap:12px;"></div>
+    </section>
+
+    <!-- SCREEN 2: LIVE STREAM, FILTERS & SOUND MAGIC -->
+    <section id="liveScreen" class="screen">
+      <div class="live-stage">
+        <video id="liveVideo" class="f-none" autoplay playsinline muted></video>
+        <div class="live-overlay">
+          <span class="live-badge" id="liveStateBadge">OFFLINE</span>
+          <span style="background:rgba(0,0,0,0.6); padding:4px 10px; border-radius:10px; font-size:11px;">👁️ <span id="viewerCount">0</span></span>
+        </div>
+        <div class="live-subtitles">
+          <div style="font-size:11px; color:#94a3b8;" id="liveOriginalText">Kameraa banii Live AI, Filter fi Sound Magic jalqabi...</div>
+          <div style="font-size:14px; font-weight:700; color:#38bdf8; margin-top:3px;" id="liveTranslatedText">🌍 Live AI Translation</div>
         </div>
       </div>
 
-      <!-- Followers List -->
       <div class="card">
-        <h3 style="font-size:13.5px; margin-bottom:6px;">🌟 Warra Si Hordofan (Followers)</h3>
-        <div style="display:flex; flex-wrap:wrap; gap:5px; font-size:11.5px;">
-          <span class="pill">👩🏼‍💼 Sarah Jenkins 🇺🇸</span>
-          <span class="pill">👳🏽‍♂️ Ahmed Al-Mansoor 🇸🇦</span>
-          <span class="pill">🧑🏾‍🎓 Caaltuu Bekele 🇪🇹</span>
-          <span class="pill">👨🏾‍💼 Dawit Tadesse 🇪🇹</span>
+        <span class="section-title">✨ Live Camera Filters</span>
+        <div class="filter-strip">
+          <button class="filter-chip active" onclick="setLiveFilter('f-none', this)">Normal</button>
+          <button class="filter-chip" onclick="setLiveFilter('f-beauty', this)">✨ Beauty Glow</button>
+          <button class="filter-chip" onclick="setLiveFilter('f-warm', this)">☀️ Golden Warm</button>
+          <button class="filter-chip" onclick="setLiveFilter('f-cool', this)">❄️ Cool Tone</button>
+          <button class="filter-chip" onclick="setLiveFilter('f-vintage', this)">🎞️ Retro</button>
         </div>
       </div>
 
-      <!-- Following List -->
       <div class="card">
-        <h3 style="font-size:13.5px; margin-bottom:6px;">👥 Warra Ati Hordoftu (Following List)</h3>
-        <div id="followingListUI" style="font-size:12px; color:var(--text-muted);">
-          Hanga ammaatti eenyuuniyyuu hin hordofne (+ Follow tuqi).
+        <span class="section-title">🎛️ Sound Magic & Voice Changer</span>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <select id="voicePitchMode" style="font-size:12px;">
+            <option value="1.0">🎙️ Sagalee Kee Sirrii (Normal)</option>
+            <option value="1.55">🐿️ Chipmunk (Sagalee Qal'aa)</option>
+            <option value="0.72">🦍 Deep Bass (Sagalee Furdaa)</option>
+            <option value="1.25">🤖 Robot / AI Effect</option>
+          </select>
+          <button class="btn btn-primary btn-sm" onclick="testVoiceMagic()">🔊 Yaali</button>
+        </div>
+        <div class="sfx-grid">
+          <button class="sfx-btn" onclick="playSoundEffect('applause')">👏 Harka</button>
+          <button class="sfx-btn" onclick="playSoundEffect('laugh')">😂 Kolfa</button>
+          <button class="sfx-btn" onclick="playSoundEffect('drum')">🥁 Dibbee</button>
+          <button class="sfx-btn" onclick="playSoundEffect('magic')">✨ Magic</button>
         </div>
       </div>
 
-      <div class="grid-2">
-        <div class="card" style="text-align:center;">
-          <div style="font-size:11px; color:var(--text-muted)">Live Minutes</div>
-          <div style="font-size:19px; font-weight:800; color:#60a5fa;" id="wMins">0 Mins</div>
-        </div>
-        <div class="card" style="text-align:center;">
-          <div style="font-size:11px; color:var(--text-muted)">VoxCoins</div>
-          <div style="font-size:19px; font-weight:800; color:var(--gold);" id="wCoins">300 Coins</div>
-        </div>
-      </div>
-
-      <!-- Top-Up Packages -->
       <div class="card">
-        <h3 style="font-size:13.5px; margin-bottom:6px;">💳 Daqiiqaa & Coins Bitadhu (Local & Global)</h3>
-        <div class="pkg">
-          <div><strong>+15 Live Minutes</strong><br><small style="color:var(--text-muted)">30 ETB / $0.99 USD</small></div>
-          <button class="btn" onclick="addMinutes(15)">Bitadhu</button>
+        <div style="display:flex; gap:8px;">
+          <select id="liveTargetLang" style="flex:1; font-size:12px;">
+            <option value="en-US">Hiika: English</option>
+            <option value="om-ET">Hiika: Afaan Oromoo</option>
+            <option value="am-ET">Hiika: አማርኛ</option>
+            <option value="ar-SA">Hiika: العربية</option>
+          </select>
+          <button class="btn btn-green" id="startLiveBtn" onclick="toggleLiveStream()">📹 Go Live</button>
         </div>
-        <div class="pkg">
-          <div><strong>+500 VoxCoins</strong><br><small style="color:var(--text-muted)">150 ETB / $3.99 USD</small></div>
-          <button class="btn" style="background:var(--purple)" onclick="addCoins(500)">Bitadhu</button>
+        <button class="btn btn-gold" onclick="openGiftModal('Live Host (Ati)')">🎁 Kennaa (Gift) Ergi</button>
+      </div>
+    </section>
+
+    <!-- SCREEN 3: PROFILE & INTERNATIONAL WALLET -->
+    <section id="profileScreen" class="screen">
+      <div class="card" style="align-items:center; text-align:center;">
+        <div class="avatar" style="width:64px; height:64px; font-size:24px; background:linear-gradient(135deg,#2563eb,#7c3aed);">VB</div>
+        <h3>Creator Studio</h3>
+        <p style="font-size:12px; color:var(--text-muted);">Global Creator • Photo-to-Video & AI Dubbing</p>
+        <div style="display:flex; gap:10px; width:100%; margin-top:6px;">
+          <div style="flex:1; background:var(--bg-input); padding:10px; border-radius:12px;">
+            <div style="font-size:18px; font-weight:800; color:#fbbf24;" id="profCoins">250</div>
+            <div style="font-size:11px; color:var(--text-muted);">Coins</div>
+          </div>
+          <div style="flex:1; background:var(--bg-input); padding:10px; border-radius:12px;">
+            <div style="font-size:18px; font-weight:800; color:#38bdf8;" id="profDiamonds">120</div>
+            <div style="font-size:11px; color:var(--text-muted);">Diamonds</div>
+          </div>
+        </div>
+        <div style="display:flex; gap:8px; width:100%; margin-top:6px;">
+          <button class="btn btn-gold" style="flex:1;" onclick="openModal('buyCoinsModal')">🪙 Coin Biti</button>
+          <button class="btn btn-green" style="flex:1;" onclick="openModal('cashOutModal')">💸 Maallaqa Baafadhu</button>
         </div>
       </div>
+    </section>
+  </main>
 
-      <!-- Global & Local Cash-Out -->
-      <div class="card" style="border-color:var(--green);">
-        <h3 style="font-size:13.5px; color:var(--green);">🌍 Galii Appii & International Cash-Out</h3>
-        <p style="font-size:12px; color:var(--text-muted); margin-top:4px;">
-          Galii Appii (50% Commission): <strong style="color:white;"><span id="appRevenue">0</span> Coins</strong><br>
-          Diamonds Argame: <strong style="color:var(--gold);"><span id="userDiamonds">0</span> Diamonds</strong>
-          <span style="color:#93c5fd;">(≈ $<span id="usdBalance">0.00</span> USD / <span id="etbBalance">0</span> ETB)</span>
-        </p>
-
-        <div class="payout-badges">
-          <span class="payout-tag">🇪🇹 Telebirr</span>
-          <span class="payout-tag">🏦 CBE</span>
-          <span class="payout-tag">💳 PayPal</span>
-          <span class="payout-tag">🌐 Wise / Payoneer</span>
-          <span class="payout-tag">🪙 USDT (Crypto)</span>
-          <span class="payout-tag">🏛️ SWIFT Bank</span>
-        </div>
-
-        <button class="btn" style="width:100%; margin-top:6px; background:var(--green); color:#022c22; padding:10px;" onclick="openCashOutModal()">
-          💰 Maallaqa Baafadhu (Local & International Payout)
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- BOTTOM NAV -->
-  <div class="nav">
-    <button id="btn-chat" class="active" onclick="goTab('chat')"><span>💬</span><span>Chat</span></button>
-    <button id="btn-posts" onclick="goTab('posts')"><span>🎨</span><span>Studio & Posts</span></button>
-    <button id="btn-live" onclick="goTab('live')"><span>📹</span><span>Live AI</span></button>
-    <button id="btn-wallet" onclick="goTab('wallet')"><span>👤</span><span>Profile</span></button>
-  </div>
+  <nav>
+    <button class="nav-btn active" onclick="switchTab('feedScreen', this)"><span class="ico">🎬</span>Studio</button>
+    <button class="nav-btn" onclick="switchTab('liveScreen', this)"><span class="ico">📹</span>Live AI</button>
+    <button class="nav-btn" onclick="switchTab('profileScreen', this)"><span class="ico">🌍</span>Wallet</button>
+  </nav>
 
   <!-- GIFT MODAL -->
-  <div id="giftModal" class="modal" onclick="if(event.target===this) closeModal('giftModal')">
-    <div class="sheet">
-      <div style="display:flex; justify-content:space-between;">
-        <strong>🎁 Kennaa Ergi (Virtual Gifts)</strong>
-        <span style="color:var(--gold); font-size:13px;">🪙 <span id="mCoins">300</span></span>
+  <div class="modal-backdrop" id="giftModal">
+    <div class="modal-sheet">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h4>🎁 Kennaa Ergi (<span id="giftTargetName">Creator</span>)</h4>
+        <button class="btn btn-outline btn-sm" onclick="closeModal('giftModal')">✕</button>
       </div>
-      <div class="gifts">
-        <div class="gift-item" onclick="giveGift('🌹','Rose',10)"><div style="font-size:26px">🌹</div><small>Rose</small><br><small style="color:var(--gold)">10</small></div>
-        <div class="gift-item" onclick="giveGift('☕','Coffee',50)"><div style="font-size:26px">☕</div><small>Coffee</small><br><small style="color:var(--gold)">50</small></div>
-        <div class="gift-item" onclick="giveGift('👑','Crown',100)"><div style="font-size:26px">👑</div><small>Crown</small><br><small style="color:var(--gold)">100</small></div>
-        <div class="gift-item" onclick="giveGift('🦁','Lion',200)"><div style="font-size:26px">🦁</div><small>Lion</small><br><small style="color:var(--gold)">200</small></div>
+      <div class="gift-grid">
+        <div class="gift-item" onclick="sendGift('🌹 Rose', 10)"><div style="font-size:26px;">🌹</div><div style="font-size:12px; font-weight:700;">Rose</div><div style="font-size:11px; color:#fbbf24;">10 🪙</div></div>
+        <div class="gift-item" onclick="sendGift('☕ Buna', 30)"><div style="font-size:26px;">☕</div><div style="font-size:12px; font-weight:700;">Buna</div><div style="font-size:11px; color:#fbbf24;">30 🪙</div></div>
+        <div class="gift-item" onclick="sendGift('🦁 Leenca', 100)"><div style="font-size:26px;">🦁</div><div style="font-size:12px; font-weight:700;">Leenca</div><div style="font-size:11px; color:#fbbf24;">100 🪙</div></div>
       </div>
-      <button class="btn" style="width:100%; background:var(--bg-input);" onclick="closeModal('giftModal')">Cufi</button>
     </div>
   </div>
 
-  <!-- INTERNATIONAL & LOCAL CASH-OUT MODAL -->
-  <div id="cashOutModal" class="modal" onclick="if(event.target===this) closeModal('cashOutModal')">
-    <div class="sheet" style="border-color:var(--green);">
-      <h3 style="margin-bottom:4px;">🌍 Maallaqa Baafadhu (Cash-Out)</h3>
-      <p style="font-size:12px; color:var(--text-muted); margin-bottom:12px;">
-        Diamonds Qabdu: <strong style="color:var(--gold);"><span id="modalDiamonds">0</span> Diamonds</strong>
-      </p>
-
-      <div class="field-group" style="margin-bottom:10px;">
-        <label>Mala Kaffaltii Filadhu (Select Payout Method)</label>
-        <select id="payoutMethod" class="input-ctrl" onchange="updatePayoutPlaceholder()">
-          <option value="Telebirr (Ethiopia)">🇪🇹 Telebirr (Mobile Money - ETB)</option>
-          <option value="CBE Bank (Ethiopia)">🏦 Commercial Bank of Ethiopia (CBE)</option>
-          <option value="PayPal (International)">💳 PayPal (Global - USD)</option>
-          <option value="Wise / Payoneer (International)">🌐 Wise / Payoneer (Global Bank - USD/EUR)</option>
-          <option value="USDT Crypto (TRC20)">🪙 USDT (TRC20 Global Crypto)</option>
-          <option value="International Bank Wire (SWIFT)">🏛️ International Bank Wire (SWIFT / IBAN)</option>
-        </select>
+  <!-- BUY COINS MODAL -->
+  <div class="modal-backdrop" id="buyCoinsModal">
+    <div class="modal-sheet">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h4>🪙 Coins Guuttadhu</h4>
+        <button class="btn btn-outline btn-sm" onclick="closeModal('buyCoinsModal')">✕</button>
       </div>
-
-      <div class="field-group" style="margin-bottom:12px;">
-        <label id="payoutAccountLabel">Lakkoofsa Telebirr (Phone Number)</label>
-        <input id="payoutAccountInput" class="input-ctrl" type="text" placeholder="Fkn: 0911223344" />
-      </div>
-
-      <button class="btn" style="width:100%; padding:11px; background:var(--green); color:#022c22; margin-bottom:8px;" onclick="submitCashOut()">
-        ✅ Gaaffii Baafannaa Ergi (Withdraw Now)
-      </button>
-      <button class="btn" style="width:100%; background:var(--bg-input);" onclick="closeModal('cashOutModal')">Cufi</button>
+      <button class="btn btn-outline" onclick="addCoins(100)">100 Coins — $1.99 / 250 ETB</button>
+      <button class="btn btn-gold" onclick="addCoins(500)">500 Coins — $8.99 / 1,100 ETB</button>
     </div>
   </div>
 
-  <!-- 3-MINUTE PAYWALL MODAL -->
-  <div id="paywallModal" class="modal">
-    <div class="sheet" style="border-color:var(--gold); text-align:center;">
-      <div style="font-size:36px;">⏱️</div>
-      <h3 style="margin:6px 0;">Daqiiqaan 3 Bilisaa Xumurameera!</h3>
-      <p style="font-size:12px; color:var(--text-muted); margin-bottom:14px;">
-        Haasaa Live itti fufuuf daqiiqaa bitadhu (Telebirr, Chapa, ykn International Card).
-      </p>
-      <button class="btn" style="width:100%; margin-bottom:8px; background:var(--green); color:#000;" onclick="unlockLive(15)">
-        +15 Daqiiqaa Bitadhu (30 ETB / $0.99)
-      </button>
-      <button class="btn" style="width:100%; background:var(--bg-input);" onclick="resetPaywall()">
-        Live Dhaabi
-      </button>
+  <!-- CASH OUT MODAL -->
+  <div class="modal-backdrop" id="cashOutModal">
+    <div class="modal-sheet">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h4>🌍 International & Local Cash-Out</h4>
+        <button class="btn btn-outline btn-sm" onclick="closeModal('cashOutModal')">✕</button>
+      </div>
+      <div style="background:var(--bg-input); padding:10px; border-radius:12px; font-size:13px;">
+        Diamonds: <strong style="color:#38bdf8;" id="cashDiamonds">120</strong> =
+        <strong style="color:#34d399;">$<span id="cashUsd">2.40</span> USD</strong>
+        (<strong style="color:#fbbf24;"><span id="cashEtb">300</span> ETB</strong>)
+      </div>
+      <select id="payoutMethod">
+        <option value="Telebirr (Ethiopia)">🇪🇹 Telebirr (Lakkoofsa Bilbilaa)</option>
+        <option value="CBE Birr / Bank (Ethiopia)">🇪🇹 Commercial Bank of Ethiopia (CBE)</option>
+        <option value="PayPal (Global)">🌍 PayPal (Email Address)</option>
+        <option value="Wise / Payoneer (Global)">🌍 Wise / Payoneer (Global Account)</option>
+        <option value="USDT TRC20 (Crypto)">🪙 USDT (TRC20 Wallet Address)</option>
+        <option value="International Bank Wire (SWIFT)">🏦 International Bank (IBAN / SWIFT)</option>
+      </select>
+      <input type="text" id="payoutAccountInput" placeholder="Lakkoofsa herregaa / Email / Wallet galchi..." />
+      <button class="btn btn-green" onclick="requestCashOut()">✅ Maallaqa Baafadhu</button>
     </div>
   </div>
 </div>
 
 <script>
-  let userName = "Tolaa Gemechu";
-  let userCountry = "🇪🇹 Ethiopia";
-  let userLang = "om";
-  let coins = 300;
-  let mins = 0;
-  let appRevenue = 0;
-  let userDiamonds = 0;
-  let liveSecs = 180;
-  let liveActive = false;
-  let timerId = null;
-  let mediaStream = null;
-  let postCounter = 1;
-
-  // Studio Editor State
-  let selectedMediaType = null; // 'photo' or 'video'
+  let userCoins = 250;
+  let userDiamonds = 120;
+  let activeGiftTarget = '';
+  let selectedMediaType = null;
   let selectedMediaUrl = null;
-  let currentStudioFilter = 'f-none';
+  let currentFilterClass = 'f-none';
   let currentBrightness = 100;
+  let currentOverlayText = '';
+  let recordedAudioUrl = null;
+  let mediaRecorder = null;
+  let audioChunks = [];
+  let liveStream = null;
+  let recognition = null;
+  let p2vImages = [];
+  let p2vAnimFrame = null;
 
-  const followingMap = {};
-
-  const langLabel = {
-    om: "Afaan Oromoo",
-    am: "አማርኛ",
-    en: "English",
-    ar: "العربية",
-    zh: "中文"
-  };
-
-  const speechLocale = {
-    om: "om-ET",
-    am: "am-ET",
-    en: "en-US",
-    ar: "ar-SA",
-    zh: "zh-CN"
-  };
-
-  function completeRegistration() {
-    userName = document.getElementById('regName').value.trim() || "Tolaa Gemechu";
-    userLang = document.getElementById('regLang').value;
-    userCountry = document.getElementById('regCountry').value;
-
-    document.getElementById('srcLang').value = userLang;
-    document.getElementById('profName').innerText = userName;
-    document.getElementById('profMeta').innerText = `${userCountry} • Native: ${langLabel[userLang]}`;
-    document.getElementById('myCamLabel').innerText = userName;
-    document.getElementById('liveUserBadge').innerText = `${userCountry.split(' ')[0]} Ati (Live)`;
-
-    document.getElementById('onboardingScreen').classList.add('hidden');
-    syncUI();
-  }
-
-  function swapLanguages() {
-    const s = document.getElementById('srcLang');
-    const d = document.getElementById('dstLang');
-    const temp = s.value;
-    s.value = d.value;
-    d.value = temp;
-  }
+  const samplePosts = [
+    {
+      id: 1, author: 'Caaltuu T.', lang: 'om-ET',
+      text: 'Baga gara VoxBridge nagayaan dhuftan! Suuraa gara viidiyootti jijjiiruun ni danda\'ama.',
+      mediaType: 'none', mediaUrl: '', filter: 'f-none', brightness: 100, overlayText: ''
+    }
+  ];
 
   function syncUI() {
-    document.getElementById('uiCoins').innerText = coins;
-    document.getElementById('wCoins').innerText = coins + ' Coins';
-    document.getElementById('mCoins').innerText = coins;
-    document.getElementById('uiMins').innerText = mins;
-    document.getElementById('wMins').innerText = mins + ' Mins';
-    document.getElementById('appRevenue').innerText = appRevenue;
-    document.getElementById('userDiamonds').innerText = userDiamonds;
-    document.getElementById('modalDiamonds').innerText = userDiamonds;
-    document.getElementById('usdBalance').innerText = (userDiamonds * 0.02).toFixed(2);
-    document.getElementById('etbBalance').innerText = Math.round(userDiamonds * 2.5);
-    document.getElementById('postsCount').innerText = postCounter;
-
-    const followingNames = Object.values(followingMap);
-    document.getElementById('followingCount').innerText = followingNames.length;
-    const listUI = document.getElementById('followingListUI');
-    if (followingNames.length === 0) {
-      listUI.innerText = "Hanga ammaatti eenyuuniyyuu hin hordofne (+ Follow tuqi).";
-    } else {
-      listUI.innerHTML = followingNames.map(n => `<span class="pill" style="display:inline-block; margin:3px;">✓ ${n}</span>`).join('');
-    }
+    document.getElementById('coinCount').innerText = userCoins;
+    document.getElementById('diamondCount').innerText = userDiamonds;
+    document.getElementById('profCoins').innerText = userCoins;
+    document.getElementById('profDiamonds').innerText = userDiamonds;
+    document.getElementById('cashDiamonds').innerText = userDiamonds;
+    document.getElementById('cashUsd').innerText = (userDiamonds * 0.02).toFixed(2);
+    document.getElementById('cashEtb').innerText = Math.round(userDiamonds * 2.5);
   }
 
-  function toggleFollow(userId, displayName) {
-    if (followingMap[userId]) {
-      delete followingMap[userId];
-    } else {
-      followingMap[userId] = displayName;
-    }
-    const isFollowing = !!followingMap[userId];
-    document.querySelectorAll(`.follow-btn[data-user="${userId}"]`).forEach(btn => {
-      btn.innerText = isFollowing ? "✓ Following" : "+ Follow";
-      btn.classList.toggle('following', isFollowing);
-    });
+  function switchTab(screenId, btn) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(screenId).classList.add('active');
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
     syncUI();
   }
 
-  function goTab(name) {
-    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-    document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
-    document.getElementById('tab-' + name).classList.add('active');
-    document.getElementById('btn-' + name).classList.add('active');
-  }
-
-  function openModal(id) { document.getElementById(id).classList.add('open'); }
+  function openModal(id) { syncUI(); document.getElementById(id).classList.add('open'); }
   function closeModal(id) { document.getElementById(id).classList.remove('open'); }
 
-  // REAL TRANSLATION ENGINE
-  async function translateReal(text, from, to) {
-    if (from === to) return text;
-    try {
-      const gUrl = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${from}&tl=${to}&dt=t&q=${encodeURIComponent(text)}`;
-      const res = await fetch(gUrl);
-      const data = await res.json();
-      if (data && data[0]) {
-        const result = data[0].map(item => item[0]).join('');
-        if (result) return result;
-      }
-    } catch (e) {}
+  // PHOTO TO VIDEO CONVERTER
+  function handlePhotoToVideoSelect(e) {
+    const files = Array.from(e.target.files);
+    if (!files.length) return;
+    clearMedia();
+    p2vImages = [];
+    document.getElementById('p2vBox').style.display = 'flex';
+    document.getElementById('p2vCount').innerText = files.length;
+    document.getElementById('downloadP2VLink').style.display = 'none';
+    document.getElementById('p2vStatus').innerText = 'Suuraawwan qophaa\'aniiru! "Video Uumi" tuqi.';
 
-    try {
-      const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${from}|${to}`;
-      const res = await fetch(url);
-      const data = await res.json();
-      if (data?.responseData?.translatedText) return data.responseData.translatedText;
-    } catch (e) {}
-
-    return text;
-  }
-
-  // SOUND MAGIC VOICE ENGINE (Chipmunk, Robot, Deep Bass, Normal)
-  function speak(text, langCode = 'en') {
-    if (!text) return;
-    const mode = document.getElementById('soundMagicMode').value;
-
-    // If Sound Magic effect (Chipmunk, Robot, Deep) is chosen, use Web Speech pitch/rate modulation
-    if (mode !== 'normal' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = speechLocale[langCode] || 'en-US';
-      if (mode === 'chipmunk') { utter.pitch = 1.85; utter.rate = 1.3; }
-      else if (mode === 'robot') { utter.pitch = 0.7; utter.rate = 0.9; }
-      else if (mode === 'deep') { utter.pitch = 0.35; utter.rate = 0.82; }
-      window.speechSynthesis.speak(utter);
-      return;
-    }
-
-    const cloudAudioUrl = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${langCode}&q=${encodeURIComponent(text.slice(0, 180))}`;
-    const audio = new Audio(cloudAudioUrl);
-    audio.play().catch(() => {
-      if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(text);
-        utter.lang = speechLocale[langCode] || 'en-US';
-        window.speechSynthesis.speak(utter);
-      }
+    let loaded = 0;
+    files.forEach(file => {
+      const img = new Image();
+      img.onload = () => {
+        p2vImages.push(img);
+        loaded++;
+        if (loaded === files.length) startP2VPreviewLoop();
+      };
+      img.src = URL.createObjectURL(file);
     });
   }
 
-  // SOUND MAGIC SYNTHESIZER EFFECTS (Applause, Laugh, Drum, Magic)
-  function playMagicSFX(type) {
-    try {
-      const ctx = new (window.AudioContext || window.webkitAudioContext)();
-      const now = ctx.currentTime;
+  function startP2VPreviewLoop() {
+    if (p2vAnimFrame) cancelAnimationFrame(p2vAnimFrame);
+    const canvas = document.getElementById('p2vCanvas');
+    const ctx = canvas.getContext('2d');
+    const startTime = performance.now();
 
-      if (type === 'magic') {
-        [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(freq, now + i * 0.09);
-          gain.gain.setValueAtTime(0.18, now + i * 0.09);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.35);
-          osc.connect(gain); gain.connect(ctx.destination);
-          osc.start(now + i * 0.09); osc.stop(now + i * 0.09 + 0.35);
-        });
-      } else if (type === 'drum') {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(160, now);
-        osc.frequency.exponentialRampToValueAtTime(42, now + 0.35);
-        gain.gain.setValueAtTime(0.5, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
-        osc.connect(gain); gain.connect(ctx.destination);
-        osc.start(now); osc.stop(now + 0.35);
-      } else if (type === 'laugh') {
-        [440, 392, 440, 349, 440].forEach((f, i) => {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(f, now + i * 0.13);
-          gain.gain.setValueAtTime(0.12, now + i * 0.13);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.13 + 0.11);
-          osc.connect(gain); gain.connect(ctx.destination);
-          osc.start(now + i * 0.13); osc.stop(now + i * 0.13 + 0.11);
-        });
-      } else if (type === 'applause') {
-        const bufferSize = ctx.sampleRate * 1.1;
-        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-        const data = buffer.getChannelData(0);
-        for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * Math.sin((i / bufferSize) * Math.PI);
-        const noise = ctx.createBufferSource();
-        noise.buffer = buffer;
-        const gain = ctx.createGain();
-        gain.gain.setValueAtTime(0.15, now);
-        noise.connect(gain); gain.connect(ctx.destination);
-        noise.start(now);
+    function drawFrame(now) {
+      if (!p2vImages.length) return;
+      const elapsed = (now - startTime) / 1000;
+      const slideDuration = 2.5;
+      const idx = Math.floor(elapsed / slideDuration) % p2vImages.length;
+      const progress = (elapsed % slideDuration) / slideDuration;
+      const img = p2vImages[idx];
+      const motion = document.getElementById('p2vMotion').value;
+
+      ctx.fillStyle = '#020617';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      let scale = 1.0, offsetX = 0;
+      if (motion === 'zoomIn') scale = 1.0 + progress * 0.22;
+      else if (motion === 'zoomOut') scale = 1.22 - progress * 0.22;
+      else if (motion === 'pan') { scale = 1.15; offsetX = (progress - 0.5) * 45; }
+
+      const w = canvas.width * scale;
+      const h = canvas.height * scale;
+      const x = (canvas.width - w) / 2 + offsetX;
+      const y = (canvas.height - h) / 2;
+      ctx.drawImage(img, x, y, w, h);
+
+      const cap = document.getElementById('p2vCaption').value.trim();
+      if (cap) {
+        ctx.fillStyle = 'rgba(0,0,0,0.65)';
+        ctx.fillRect(20, canvas.height - 46, canvas.width - 40, 32);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 15px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(cap, canvas.width / 2, canvas.height - 25);
       }
-    } catch (e) {}
-  }
 
-  // 1. CHAT
-  async function sendChat(voiceText = null) {
-    const inp = document.getElementById('txtInput');
-    const text = voiceText || inp.value.trim();
-    if (!text) return;
-    if (!voiceText) inp.value = '';
-
-    const from = document.getElementById('srcLang').value;
-    const to = document.getElementById('dstLang').value;
-    const list = document.getElementById('msgList');
-
-    const div = document.createElement('div');
-    div.className = 'bubble sent';
-    div.innerHTML = `<div>${voiceText ? '🎙️ ' : ''}${text}</div><div class="trans-box"><span>⏳ Hiikaa jira...</span></div>`;
-    list.appendChild(div);
-    list.scrollTop = list.scrollHeight;
-
-    const translated = await translateReal(text, from, to);
-    const safeText = translated.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
-    div.querySelector('.trans-box').innerHTML = `
-      <span><strong>[${langLabel[to]}]:</strong> ${translated}</span>
-      <button class="tts-btn" onclick="speak('${safeText}', '${to}')">🔊</button>
-    `;
-    list.scrollTop = list.scrollHeight;
-    if (voiceText) speak(translated, to);
-  }
-
-  function recordChatVoice() {
-    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRec) {
-      alert("Browser keessan maayikii kallattiin hin deeggaru; mee barreeffamaan barreessaa.");
-      return;
+      p2vAnimFrame = requestAnimationFrame(drawFrame);
     }
-    const from = document.getElementById('srcLang').value;
-    const rec = new SpeechRec();
-    rec.lang = (from === 'om') ? 'en-US' : (speechLocale[from] || 'en-US');
-    const btn = document.getElementById('micBtn');
-    btn.classList.add('rec');
-    rec.onresult = (e) => sendChat(e.results[0][0].transcript);
-    rec.onend = () => btn.classList.remove('rec');
-    rec.start();
+    p2vAnimFrame = requestAnimationFrame(drawFrame);
   }
 
-  // 2. PHOTO & VIDEO STUDIO EDITOR
-  function handleMediaSelect(event, type) {
-    const file = event.target.files[0];
+  function renderPhotoToVideo() {
+    if (!p2vImages.length) return;
+    const canvas = document.getElementById('p2vCanvas');
+    const btn = document.getElementById('renderP2VBtn');
+    const status = document.getElementById('p2vStatus');
+    btn.disabled = true;
+    status.innerText = '⏳ Viidiyoo uumaa jira... (Sekondii 4 eegi)';
+
+    const stream = canvas.captureStream(30);
+    const musicMode = document.getElementById('p2vMusic').value;
+    let audioCtx = null;
+
+    if (musicMode !== 'none') {
+      try {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const dest = audioCtx.createMediaStreamDestination();
+        const notes = musicMode === 'beat' ? [261.6, 329.6, 392.0, 523.2] : [220.0, 261.6, 329.6, 392.0];
+        notes.forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = musicMode === 'beat' ? 'triangle' : 'sine';
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime + idx * 0.9);
+          gain.gain.setValueAtTime(0.08, audioCtx.currentTime + idx * 0.9);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + (idx + 1) * 0.9);
+          osc.connect(gain);
+          gain.connect(dest);
+          osc.start(audioCtx.currentTime + idx * 0.9);
+          osc.stop(audioCtx.currentTime + (idx + 1) * 0.9);
+        });
+        dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
+      } catch (e) {}
+    }
+
+    const recorder = new MediaRecorder(stream);
+    const chunks = [];
+    recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+    recorder.onstop = () => {
+      const blob = new Blob(chunks, { type: 'video/webm' });
+      const videoUrl = URL.createObjectURL(blob);
+      selectedMediaType = 'video';
+      selectedMediaUrl = videoUrl;
+      currentOverlayText = document.getElementById('p2vCaption').value.trim();
+
+      const dl = document.getElementById('downloadP2VLink');
+      dl.href = videoUrl;
+      dl.style.display = 'inline-flex';
+      btn.disabled = false;
+      status.innerText = '✅ Viidiyoon qophaa\'eera! "Maxxansi" ykn "Download" tuqi.';
+      if (audioCtx) audioCtx.close();
+    };
+
+    recorder.start();
+    setTimeout(() => recorder.stop(), 4000);
+  }
+
+  function closeP2V() {
+    if (p2vAnimFrame) cancelAnimationFrame(p2vAnimFrame);
+    p2vImages = [];
+    document.getElementById('p2vBox').style.display = 'none';
+    document.getElementById('p2vInput').value = '';
+  }
+
+  // STANDARD PHOTO & VIDEO EDITOR
+  function handleMediaSelect(e, type) {
+    const file = e.target.files[0];
     if (!file) return;
+    closeP2V();
     selectedMediaType = type;
     selectedMediaUrl = URL.createObjectURL(file);
 
-    const box = document.getElementById('studioBox');
-    const imgEl = document.getElementById('photoPreviewEl');
-    const vidEl = document.getElementById('videoPreviewEl');
+    document.getElementById('mediaEditorBox').style.display = 'flex';
+    const img = document.getElementById('previewImg');
+    const vid = document.getElementById('previewVid');
 
-    box.style.display = 'flex';
-    if (type === 'photo') {
-      imgEl.src = selectedMediaUrl;
-      imgEl.style.display = 'block';
-      vidEl.style.display = 'none';
+    if (type === 'image') {
+      img.src = selectedMediaUrl; img.style.display = 'block'; vid.style.display = 'none';
     } else {
-      vidEl.src = selectedMediaUrl;
-      vidEl.style.display = 'block';
-      imgEl.style.display = 'none';
+      vid.src = selectedMediaUrl; vid.style.display = 'block'; img.style.display = 'none';
     }
-    applyStudioAdjustments();
   }
 
-  function setStudioFilter(filterClass, chipBtn) {
-    currentStudioFilter = filterClass;
-    document.querySelectorAll('#studioFilterStrip .chip').forEach(c => c.classList.remove('active'));
-    chipBtn.classList.add('active');
-    applyStudioAdjustments();
+  function setMediaFilter(filterClass, btn) {
+    currentFilterClass = filterClass;
+    document.querySelectorAll('#mediaEditorBox .filter-chip').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    applyMediaStyles();
   }
 
-  function applyStudioAdjustments() {
-    currentBrightness = document.getElementById('brightnessSlider').value;
-    const imgEl = document.getElementById('photoPreviewEl');
-    const vidEl = document.getElementById('videoPreviewEl');
+  function updateBrightness() {
+    currentBrightness = document.getElementById('brightnessRange').value;
+    applyMediaStyles();
+  }
 
-    [imgEl, vidEl].forEach(el => {
-      el.className = currentStudioFilter;
-      if (currentStudioFilter === 'f-none') {
-        el.style.filter = `brightness(${currentBrightness}%)`;
-      } else {
-        el.style.filter = '';
+  function applyMediaStyles() {
+    const img = document.getElementById('previewImg');
+    const vid = document.getElementById('previewVid');
+    img.className = currentFilterClass;
+    vid.className = currentFilterClass;
+    img.style.filter = `brightness(${currentBrightness}%)`;
+    vid.style.filter = `brightness(${currentBrightness}%)`;
+  }
+
+  function updateOverlayText() {
+    currentOverlayText = document.getElementById('stickerTextInput').value.trim();
+    const badge = document.getElementById('previewOverlayText');
+    if (currentOverlayText) { badge.innerText = currentOverlayText; badge.style.display = 'block'; }
+    else { badge.style.display = 'none'; }
+  }
+
+  function clearMedia() {
+    selectedMediaType = null; selectedMediaUrl = null;
+    currentFilterClass = 'f-none'; currentBrightness = 100; currentOverlayText = '';
+    document.getElementById('mediaEditorBox').style.display = 'none';
+    document.getElementById('photoInput').value = '';
+    document.getElementById('videoInput').value = '';
+  }
+
+  // VOICE DUBBING
+  async function toggleVoiceNote() {
+    const btn = document.getElementById('recPostVoiceBtn');
+    if (mediaRecorder && mediaRecorder.state === 'recording') {
+      mediaRecorder.stop(); btn.innerText = '🎙️ Dub'; btn.classList.remove('btn-red');
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mediaRecorder = new MediaRecorder(stream);
+      audioChunks = [];
+      mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+      mediaRecorder.onstop = () => {
+        const blob = new Blob(audioChunks, { type: 'audio/webm' });
+        recordedAudioUrl = URL.createObjectURL(blob);
+        document.getElementById('voiceStatus').style.display = 'block';
+        stream.getTracks().forEach(t => t.stop());
+      };
+      mediaRecorder.start();
+      btn.innerText = '⏹️ Stop'; btn.classList.add('btn-red');
+    } catch (err) { alert('Maayikroofoonii hayyami.'); }
+  }
+
+  // PUBLISH POST
+  function publishPost() {
+    const text = document.getElementById('postText').value.trim();
+    const lang = document.getElementById('postLang').value;
+    if (!text && !selectedMediaUrl && !recordedAudioUrl) {
+      alert('Barreeffama, Suuraa, ykn Viidiyoo galchi!'); return;
+    }
+    samplePosts.unshift({
+      id: Date.now(), author: 'Ati (Creator)', lang, text,
+      mediaType: selectedMediaType || 'none', mediaUrl: selectedMediaUrl || '',
+      filter: currentFilterClass, brightness: currentBrightness,
+      overlayText: currentOverlayText, audioUrl: recordedAudioUrl
+    });
+
+    document.getElementById('postText').value = '';
+    recordedAudioUrl = null;
+    document.getElementById('voiceStatus').style.display = 'none';
+    clearMedia();
+    closeP2V();
+    renderFeed();
+  }
+
+  function renderFeed() {
+    const list = document.getElementById('feedList');
+    list.innerHTML = '';
+    samplePosts.forEach(p => {
+      const div = document.createElement('div');
+      div.className = 'post-card';
+      let mediaHTML = '';
+      if (p.mediaType === 'image') {
+        mediaHTML = `<div class="post-media-wrap">
+          <img src="${p.mediaUrl}" class="post-media ${p.filter}" style="filter:brightness(${p.brightness}%)" />
+          ${p.overlayText ? `<div class="overlay-text-badge">${p.overlayText}</div>` : ''}
+        </div>`;
+      } else if (p.mediaType === 'video') {
+        mediaHTML = `<div class="post-media-wrap">
+          <video src="${p.mediaUrl}" class="post-media ${p.filter}" style="filter:brightness(${p.brightness}%)" controls playsinline></video>
+          ${p.overlayText ? `<div class="overlay-text-badge">${p.overlayText}</div>` : ''}
+        </div>`;
       }
+      div.innerHTML = `
+        <div class="post-header">
+          <div class="user-info">
+            <div class="avatar" style="background:linear-gradient(135deg,#2563eb,#7c3aed);">${p.author[0]}</div>
+            <div><div style="font-size:13px;font-weight:700;">${p.author}</div><span class="lang-tag">${p.lang}</span></div>
+          </div>
+          <button class="btn btn-gold btn-sm" onclick="openGiftModal('${p.author}')">🎁 Gift</button>
+        </div>
+        ${p.text ? `<p style="font-size:14px;">${p.text}</p>` : ''}
+        ${mediaHTML}
+        ${p.audioUrl ? `<audio controls src="${p.audioUrl}" style="width:100%;height:34px;"></audio>` : ''}
+      `;
+      list.appendChild(div);
     });
   }
 
-  function updateStickerOverlay() {
-    const txt = document.getElementById('stickerTextInput').value.trim();
-    const overlay = document.getElementById('overlayCaptionPreview');
-    if (txt) {
-      overlay.innerText = txt;
-      overlay.style.display = 'block';
+  // LIVE FILTERS & SOUND MAGIC
+  function setLiveFilter(filterClass, btn) {
+    document.getElementById('liveVideo').className = filterClass;
+    document.querySelectorAll('#liveScreen .filter-chip').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  function testVoiceMagic() {
+    const pitch = parseFloat(document.getElementById('voicePitchMode').value);
+    const u = new SpeechSynthesisUtterance('VoxBridge Sound Magic active!');
+    u.pitch = pitch;
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(u);
+  }
+
+  function playSoundEffect(type) {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain); gain.connect(ctx.destination);
+    const now = ctx.currentTime;
+    if (type === 'magic') {
+      osc.type = 'sine'; osc.frequency.setValueAtTime(450, now);
+      osc.frequency.exponentialRampToValueAtTime(1250, now + 0.4);
+      gain.gain.setValueAtTime(0.25, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+      osc.start(now); osc.stop(now + 0.4);
+    } else if (type === 'drum') {
+      osc.type = 'triangle'; osc.frequency.setValueAtTime(140, now);
+      osc.frequency.exponentialRampToValueAtTime(40, now + 0.3);
+      gain.gain.setValueAtTime(0.5, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+      osc.start(now); osc.stop(now + 0.3);
     } else {
-      overlay.style.display = 'none';
+      osc.type = 'square'; osc.frequency.setValueAtTime(type === 'laugh' ? 520 : 320, now);
+      gain.gain.setValueAtTime(0.15, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+      osc.start(now); osc.stop(now + 0.25);
     }
   }
 
-  function clearStudioMedia() {
-    selectedMediaType = null;
-    selectedMediaUrl = null;
-    currentStudioFilter = 'f-none';
-    document.getElementById('photoFileInput').value = '';
-    document.getElementById('videoFileInput').value = '';
-    document.getElementById('stickerTextInput').value = '';
-    document.getElementById('overlayCaptionPreview').style.display = 'none';
-    document.getElementById('studioBox').style.display = 'none';
-  }
-
-  function createNewPost() {
-    const inp = document.getElementById('postInput');
-    const text = inp.value.trim();
-    const stickerTxt = document.getElementById('stickerTextInput').value.trim();
-
-    if (!text && !selectedMediaUrl) {
-      alert("Mee Suuraa, Viidiyoo, ykn barreeffama barreessi!");
+  async function toggleLiveStream() {
+    const btn = document.getElementById('startLiveBtn');
+    const badge = document.getElementById('liveStateBadge');
+    const video = document.getElementById('liveVideo');
+    if (liveStream) {
+      liveStream.getTracks().forEach(t => t.stop()); liveStream = null; video.srcObject = null;
+      if (recognition) recognition.stop();
+      badge.innerText = 'OFFLINE'; btn.innerText = '📹 Go Live'; btn.className = 'btn btn-green';
       return;
     }
-    inp.value = '';
-    postCounter++;
-    syncUI();
-
-    const from = document.getElementById('srcLang').value;
-    const postId = 'post-' + postCounter;
-    const captionText = text || stickerTxt || (selectedMediaType === 'photo' ? "🖼️ Suuraa haaraa bareeffame" : "🎬 Viidiyoo haaraa gulaalame");
-    const safeRaw = captionText.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
-
-    const stickerHTML = stickerTxt
-      ? `<div class="overlay-caption" style="display:block;">${stickerTxt}</div>`
-      : '';
-
-    const inlineFilterStyle = (currentStudioFilter === 'f-none') ? `style="filter:brightness(${currentBrightness}%);"` : '';
-
-    let mediaHTML = '';
-    if (selectedMediaType === 'photo' && selectedMediaUrl) {
-      mediaHTML = `<div class="post-media-wrap"><img class="post-media ${currentStudioFilter}" ${inlineFilterStyle} src="${selectedMediaUrl}" />${stickerHTML}</div>`;
-    } else if (selectedMediaType === 'video' && selectedMediaUrl) {
-      mediaHTML = `<div class="post-media-wrap"><video class="post-media ${currentStudioFilter}" ${inlineFilterStyle} src="${selectedMediaUrl}" controls playsinline></video>${stickerHTML}</div>`;
-    }
-
-    const card = document.createElement('div');
-    card.className = 'post-card';
-    card.innerHTML = `
-      <div class="post-head">
-        <div class="post-author">
-          <div class="avatar-sm">🧑🏾‍💻</div>
-          <div>
-            <div style="font-size:13px; font-weight:700;">${userName} ${userCountry.split(' ')[0]}</div>
-            <div style="font-size:10.5px; color:var(--text-muted);">Just now • ✨ Edited • ${langLabel[from]}</div>
-          </div>
-        </div>
-        <span style="font-size:11px; color:var(--green); font-weight:700;">Your Post</span>
-      </div>
-      ${mediaHTML}
-      <div style="font-size:13.5px; line-height:1.45;">${captionText}</div>
-      <div id="trans-${postId}" class="post-trans-result"></div>
-      <div class="post-actions">
-        <button class="btn" style="background:var(--bg-input); font-size:11.5px;" onclick="translateAndSpeakPost('${postId}', '${safeRaw}', '${from}')">
-          🔊 Hiiki & Sound Magic Dubbisi
-        </button>
-        <button class="pill" onclick="likePost(this)">❤️ <span>1</span></button>
-      </div>
-    `;
-    document.getElementById('postFeed').prepend(card);
-    clearStudioMedia();
-  }
-
-  async function translateAndSpeakPost(postId, originalText, sourceLang) {
-    const box = document.getElementById('trans-' + postId);
-    const targetLang = document.getElementById('dstLang').value;
-    const finalTarget = (sourceLang === targetLang) ? document.getElementById('srcLang').value : targetLang;
-
-    box.style.display = 'block';
-    box.innerHTML = '⏳ Gara ' + langLabel[finalTarget] + ' hiikaa jira...';
-
-    const translated = await translateReal(originalText, sourceLang, finalTarget);
-    const safeTrans = translated.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
-
-    box.innerHTML = `
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-        <span><strong>[${langLabel[finalTarget]}]:</strong> ${translated}</span>
-        <button class="tts-btn" onclick="speak('${safeTrans}', '${finalTarget}')">🔊</button>
-      </div>
-    `;
-    speak(translated, finalTarget);
-  }
-
-  function likePost(btn) {
-    const span = btn.querySelector('span');
-    span.innerText = parseInt(span.innerText) + 1;
-  }
-
-  // 3. LIVE FILTERS & VOICE-TO-VOICE AI
-  function setLiveFilter(filterClass, chipBtn) {
-    document.querySelectorAll('#liveFilterStrip .chip').forEach(c => c.classList.remove('active'));
-    chipBtn.classList.add('active');
-    document.getElementById('localVideo').className = filterClass;
-  }
-
-  async function processLiveSpeech(spokenText) {
-    const from = document.getElementById('srcLang').value;
-    const to = document.getElementById('dstLang').value;
-    const cap = document.getElementById('liveCaption');
-
-    cap.innerHTML = `<div style="color:#94a3b8;">🗣️ <strong>Ati (${langLabel[from]}):</strong> "${spokenText}"</div><div style="color:#60a5fa; margin-top:4px;">⏳ Gara ${langLabel[to]} jijjiiraa jira...</div>`;
-
-    const translated = await translateReal(spokenText, from, to);
-    const safeTrans = translated.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
-
-    cap.innerHTML = `
-      <div style="color:#cbd5e1; font-size:11.5px;">🗣️ <strong>Ati (${langLabel[from]}):</strong> "${spokenText}"</div>
-      <div style="color:#34d399; font-weight:700; margin-top:4px; display:flex; justify-content:space-between; align-items:center;">
-        <span>🔊 <strong>AI (${langLabel[to]}):</strong> "${translated}"</span>
-        <button class="tts-btn" onclick="speak('${safeTrans}', '${to}')">🔊</button>
-      </div>
-    `;
-
-    if (document.getElementById('autoDubToggle').checked) {
-      speak(translated, to);
-    }
-  }
-
-  function sendLiveText() {
-    const inp = document.getElementById('liveTxtInput');
-    const txt = inp.value.trim();
-    if (!txt) return;
-    inp.value = '';
-    processLiveSpeech(txt);
-  }
-
-  function speakInLive() {
-    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRec) {
-      alert("Maayikiin browser irratti hin banamne — sanduuqa jala jiru keessatti barreessii 'Dubbisi' tuqi!");
-      return;
-    }
-
-    if (mediaStream) {
-      mediaStream.getAudioTracks().forEach(t => t.enabled = false);
-    }
-
-    const from = document.getElementById('srcLang').value;
-    const btn = document.getElementById('liveSpeakBtn');
-    const status = document.getElementById('liveMicStatus');
-
-    const rec = new SpeechRec();
-    rec.lang = speechLocale[from] || 'en-US';
-    rec.interimResults = false;
-
-    btn.style.background = 'var(--red)';
-    btn.innerText = '🛑 Dhaggeeffachaa jira... Amma Dubbadhu!';
-    status.innerText = '🔴 Listening...';
-    status.style.color = 'var(--red)';
-
-    let gotResult = false;
-    rec.onresult = (e) => {
-      gotResult = true;
-      processLiveSpeech(e.results[0][0].transcript);
-    };
-    rec.onerror = () => {
-      status.innerText = '⚠️ Use Text Box';
-      status.style.color = 'var(--gold)';
-    };
-    rec.onend = () => {
-      if (mediaStream) {
-        mediaStream.getAudioTracks().forEach(t => t.enabled = true);
-      }
-      btn.style.background = 'var(--purple)';
-      btn.innerText = '🎙️ Live Irra Dubbadhu (Auto-Translate Voice)';
-      if (gotResult) {
-        status.innerText = '● Ready';
-        status.style.color = 'var(--green)';
-      }
-    };
-    rec.start();
-  }
-
-  async function toggleLive() {
-    if (liveActive) { stopLive(); return; }
-    liveActive = true;
-    const btn = document.getElementById('liveActionBtn');
-    btn.style.background = 'var(--red)';
-    btn.style.color = 'white';
-    btn.innerText = '📵 End Live';
-
     try {
-      mediaStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-      const vid = document.getElementById('localVideo');
-      vid.srcObject = mediaStream;
-      vid.style.display = 'block';
-      document.getElementById('myAvatar').style.display = 'none';
-      document.getElementById('myCamLabel').style.display = 'none';
-    } catch (e) {}
+      liveStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+      video.srcObject = liveStream;
+      badge.innerText = '🔴 LIVE'; btn.innerText = '⏹️ Stop'; btn.className = 'btn btn-red';
+      document.getElementById('viewerCount').innerText = Math.floor(Math.random() * 45) + 12;
 
-    timerId = setInterval(() => {
-      liveSecs--;
-      const m = String(Math.floor(Math.max(0, liveSecs) / 60)).padStart(2, '0');
-      const s = String(Math.max(0, liveSecs) % 60).padStart(2, '0');
-      const clk = document.getElementById('clockDisplay');
-      clk.innerText = `${m}:${s}`;
-      if (liveSecs <= 30) clk.classList.add('warn');
-
-      if (liveSecs <= 0) {
-        stopLive();
-        openModal('paywallModal');
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (SR) {
+        recognition = new SR(); recognition.continuous = true; recognition.interimResults = true;
+        recognition.onresult = async (e) => {
+          const text = e.results[e.results.length - 1][0].transcript;
+          document.getElementById('liveOriginalText').innerText = '🎙️ ' + text;
+          const target = document.getElementById('liveTargetLang').value.split('-')[0];
+          const res = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=om|${target}`);
+          const data = await res.json();
+          if (data?.responseData?.translatedText) {
+            document.getElementById('liveTranslatedText').innerText = '🌍 ' + data.responseData.translatedText;
+          }
+        };
+        recognition.start();
       }
-    }, 1000);
+    } catch (err) { alert('Kameraa fi Maayikroofoonii hayyami.'); }
   }
 
-  function stopLive() {
-    liveActive = false;
-    clearInterval(timerId);
-    if (mediaStream) {
-      mediaStream.getTracks().forEach(t => t.stop());
-      mediaStream = null;
-    }
-    document.getElementById('localVideo').style.display = 'none';
-    document.getElementById('myAvatar').style.display = 'block';
-    document.getElementById('myCamLabel').style.display = 'block';
-    const btn = document.getElementById('liveActionBtn');
-    btn.style.background = 'var(--green)';
-    btn.style.color = '#022c22';
-    btn.innerText = '📹 Start Live';
+  // GIFTS & INTERNATIONAL PAYOUTS
+  function openGiftModal(name) {
+    activeGiftTarget = name;
+    document.getElementById('giftTargetName').innerText = name;
+    openModal('giftModal');
   }
 
-  function fastForwardPaywall() {
-    if (!liveActive) toggleLive();
-    liveSecs = 5;
-    document.getElementById('clockDisplay').innerText = '00:05';
-    document.getElementById('clockDisplay').classList.add('warn');
+  function sendGift(label, cost) {
+    if (userCoins < cost) { closeModal('giftModal'); openModal('buyCoinsModal'); return; }
+    userCoins -= cost;
+    userDiamonds += Math.round(cost * 0.7);
+    syncUI(); closeModal('giftModal');
+    const el = document.createElement('div');
+    el.className = 'float-gift'; el.innerText = label.split(' ')[0];
+    document.querySelector('.app-shell').appendChild(el);
+    setTimeout(() => el.remove(), 2000);
   }
 
-  function unlockLive(addedMins) {
-    mins += addedMins;
-    liveSecs = addedMins * 60;
-    syncUI();
-    closeModal('paywallModal');
-    document.getElementById('liveModeText').innerText = 'Paid Live Minutes Active';
-    document.getElementById('clockDisplay').classList.remove('warn');
-    toggleLive();
+  function addCoins(amount) {
+    userCoins += amount; syncUI(); closeModal('buyCoinsModal');
+    alert(`✅ ${amount} Coins guuttatteetta!`);
   }
 
-  function resetPaywall() {
-    closeModal('paywallModal');
-    liveSecs = 180;
-    document.getElementById('clockDisplay').innerText = '03:00';
-    document.getElementById('clockDisplay').classList.remove('warn');
-  }
-
-  function giveGift(icon, name, cost) {
-    if (coins < cost) {
-      alert('VoxCoins gahaa hin qabdu! Mee Profile keessaa bitadhu.');
-      closeModal('giftModal');
-      goTab('wallet');
-      return;
-    }
-    coins -= cost;
-    appRevenue += Math.floor(cost * 0.5);
-    userDiamonds += Math.floor(cost * 0.5);
-    syncUI();
-    closeModal('giftModal');
-    playMagicSFX('magic');
-
-    const toast = document.getElementById('giftToast');
-    document.getElementById('toastIcon').innerText = icon;
-    document.getElementById('toastLabel').innerText = `${userName} sent ${name}! (-${cost} Coins)`;
-    toast.classList.add('show');
-    setTimeout(() => toast.classList.remove('show'), 2200);
-
-    const list = document.getElementById('msgList');
-    const gDiv = document.createElement('div');
-    gDiv.className = 'gift-alert';
-    gDiv.innerText = `🎁 ${userName} kennaa ${icon} ${name} (${cost} Coins) ergeera!`;
-    list.appendChild(gDiv);
-    list.scrollTop = list.scrollHeight;
-  }
-
-  function addMinutes(m) { mins += m; syncUI(); alert(`+${m} Live Minutes dabalameera!`); }
-  function addCoins(c) { coins += c; syncUI(); alert(`+${c} VoxCoins dabalameera!`); }
-
-  // INTERNATIONAL & LOCAL CASH-OUT
-  function openCashOutModal() {
-    syncUI();
-    openModal('cashOutModal');
-  }
-
-  function updatePayoutPlaceholder() {
-    const method = document.getElementById('payoutMethod').value;
-    const lbl = document.getElementById('payoutAccountLabel');
-    const inp = document.getElementById('payoutAccountInput');
-
-    if (method.includes('Telebirr')) {
-      lbl.innerText = 'Lakkoofsa Telebirr (Phone Number)';
-      inp.placeholder = 'Fkn: 0911223344';
-    } else if (method.includes('CBE')) {
-      lbl.innerText = 'Lakkoofsa Herrega Baankii CBE (Account Number)';
-      inp.placeholder = 'Fkn: 1000123456789';
-    } else if (method.includes('PayPal')) {
-      lbl.innerText = 'Teessoo Email PayPal (PayPal Email)';
-      inp.placeholder = 'Fkn: name@gmail.com';
-    } else if (method.includes('Wise')) {
-      lbl.innerText = 'Wise / Payoneer Email ykn Account ID';
-      inp.placeholder = 'Fkn: name@wise.com';
-    } else if (method.includes('USDT')) {
-      lbl.innerText = 'Teessoo Wallet USDT (TRC20 Address)';
-      inp.placeholder = 'Fkn: T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb';
-    } else {
-      lbl.innerText = 'SWIFT / BIC Code & IBAN / Account Number';
-      inp.placeholder = 'Fkn: CHASUS33 - US1234567890';
-    }
-  }
-
-  function submitCashOut() {
-    if (userDiamonds <= 0) {
-      alert('Diamonds baafamu hin jiru! Kennaa (Gifts) yeroo argattu asitti baafatta.');
-      return;
-    }
+  function requestCashOut() {
+    if (userDiamonds <= 0) { alert('Diamonds baafamu hin jiru!'); return; }
     const method = document.getElementById('payoutMethod').value;
     const acc = document.getElementById('payoutAccountInput').value.trim();
-    if (!acc) {
-      alert('Mee lakkoofsa herregaa ykn teessoo kaffaltii barreessi!');
-      return;
-    }
+    if (!acc) { alert('Mee lakkoofsa herregaa ykn teessoo kaffaltii barreessi!'); return; }
     const usdVal = (userDiamonds * 0.02).toFixed(2);
     const etbVal = Math.round(userDiamonds * 2.5);
     alert(`✅ Milkaa'eera!\nGaaffiin baafannaa ${userDiamonds} Diamonds ($${usdVal} USD / ${etbVal} ETB) gara ${method} (${acc}) ergameera!`);
     userDiamonds = 0;
     document.getElementById('payoutAccountInput').value = '';
-    syncUI();
-    closeModal('cashOutModal');
+    syncUI(); closeModal('cashOutModal');
   }
 
   syncUI();
+  renderFeed();
 </script>
 </body>
 </html>
