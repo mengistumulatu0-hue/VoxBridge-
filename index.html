@@ -2,878 +2,635 @@
 <html lang="om">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VoxBridge — AI Live Filters, Photo-to-Video & Sound Magic</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>VoxBridge — Pro Camera Effects, Background Editor & TikTok AI Studio</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="icon.svg" type="image/svg+xml" />
   <style>
     :root {
+      --bg-black: #000000;
       --bg-dark: #090d16;
-      --bg-card: #131b2e;
-      --bg-input: #1e293b;
-      --primary: #2563eb;
-      --purple: #7c3aed;
+      --bg-card: #131a29;
+      --bg-input: #1d263b;
+      --tiktok-pink: #fe2c55;
+      --tiktok-cyan: #25f4ee;
       --gold: #f59e0b;
       --green: #10b981;
-      --red: #ef4444;
-      --text-main: #f8fafc;
+      --text-main: #ffffff;
       --text-muted: #94a3b8;
-      --border: #26334d;
+      --border: #263147;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    body { background: #020617; color: var(--text-main); display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+    body { background: #000; color: var(--text-main); display: flex; justify-content: center; align-items: center; height: 100vh; overflow: hidden; }
 
     .app-shell {
-      width: 100%; max-width: 460px; height: 100vh; max-height: 860px;
-      background: var(--bg-dark); display: flex; flex-direction: column;
-      border: 1px solid var(--border); overflow: hidden; position: relative;
-      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.85);
+      width: 100%; max-width: 450px; height: 100vh;
+      background: var(--bg-black); display: flex; flex-direction: column;
+      position: relative; overflow: hidden; border-left: 1px solid #1e293b; border-right: 1px solid #1e293b;
     }
 
-    header {
-      padding: 12px 16px; background: rgba(19, 27, 46, 0.96);
-      border-bottom: 1px solid var(--border); display: flex;
-      justify-content: space-between; align-items: center; z-index: 10;
+    /* TOP FLOATING BAR */
+    .top-bar {
+      position: absolute; top: 0; left: 0; right: 0; z-index: 30;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 14px;
+      background: linear-gradient(to bottom, rgba(0,0,0,0.85), transparent);
+      pointer-events: none;
     }
-    .brand { display: flex; align-items: center; gap: 8px; }
-    .brand-icon {
-      width: 30px; height: 30px; border-radius: 8px;
-      background: linear-gradient(135deg, var(--primary), var(--purple));
-      display: flex; align-items: center; justify-content: center; font-weight: bold;
+    .top-bar > * { pointer-events: auto; }
+    .brand-pill {
+      display: flex; align-items: center; gap: 6px; font-weight: 900; font-size: 16px;
+      text-shadow: 0 2px 6px rgba(0,0,0,0.9);
     }
-    .brand h1 { font-size: 16px; font-weight: 800; }
-
-    .wallet-bar { display: flex; align-items: center; gap: 6px; }
-    .coin-pill {
-      background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.4);
-      color: #fbbf24; padding: 4px 9px; border-radius: 20px; font-size: 12px; font-weight: 700;
-      cursor: pointer;
+    .brand-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--tiktok-pink); box-shadow: -3px 0 0 var(--tiktok-cyan);
     }
-    .diamond-pill {
-      background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.4);
-      color: #38bdf8; padding: 4px 9px; border-radius: 20px; font-size: 12px; font-weight: 700;
-      cursor: pointer;
+    .wallet-pills { display: flex; gap: 6px; }
+    .pill {
+      background: rgba(15, 23, 42, 0.8); backdrop-filter: blur(6px);
+      border: 1px solid rgba(255,255,255,0.18); padding: 4px 10px;
+      border-radius: 20px; font-size: 12px; font-weight: 700; cursor: pointer;
     }
 
-    main { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; }
-    main::-webkit-scrollbar { width: 4px; }
-    main::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+    /* SCREENS */
+    .screen { display: none; flex: 1; overflow-y: auto; }
+    .screen.active { display: flex; flex-direction: column; }
 
-    .screen { display: none; flex-direction: column; gap: 14px; }
-    .screen.active { display: flex; }
+    /* TIKTOK VERTICAL FEED */
+    #feedScreen {
+      scroll-snap-type: y mandatory; overflow-y: scroll; height: 100%;
+      scrollbar-width: none;
+    }
+    #feedScreen::-webkit-scrollbar { display: none; }
 
+    .tiktok-slide {
+      position: relative; width: 100%; height: calc(100vh - 58px);
+      scroll-snap-align: start; background: #050811;
+      display: flex; align-items: center; justify-content: center; overflow: hidden;
+    }
+    .tiktok-media { width: 100%; height: 100%; object-fit: cover; }
+    .tiktok-gradient {
+      position: absolute; inset: 0; pointer-events: none;
+      background: linear-gradient(to top, rgba(0,0,0,0.88) 0%, transparent 35%, transparent 80%, rgba(0,0,0,0.5) 100%);
+    }
+
+    .right-actions {
+      position: absolute; right: 10px; bottom: 85px; z-index: 20;
+      display: flex; flex-direction: column; align-items: center; gap: 15px;
+    }
+    .action-btn {
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      background: none; border: none; color: white; cursor: pointer;
+      text-shadow: 0 2px 5px rgba(0,0,0,0.9);
+    }
+    .action-circle {
+      width: 44px; height: 44px; border-radius: 50%;
+      background: rgba(255,255,255,0.15); backdrop-filter: blur(6px);
+      display: flex; align-items: center; justify-content: center; font-size: 20px;
+    }
+    .action-label { font-size: 11px; font-weight: 700; }
+
+    .bottom-info {
+      position: absolute; left: 14px; right: 68px; bottom: 18px; z-index: 20;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .author-name { font-weight: 800; font-size: 15px; }
+    .follow-tag {
+      background: var(--tiktok-pink); color: white; font-size: 11px; font-weight: 800;
+      padding: 2px 8px; border-radius: 6px;
+    }
+    .caption-text { font-size: 13px; line-height: 1.35; color: #f1f5f9; }
+    .music-ticker { font-size: 12px; color: var(--tiktok-cyan); font-weight: 600; }
+
+    /* STUDIO CONTAINERS */
+    .studio-container {
+      padding: 58px 14px 76px; display: flex; flex-direction: column; gap: 12px;
+      background: var(--bg-dark); min-height: 100%;
+    }
     .card {
       background: var(--bg-card); border: 1px solid var(--border);
-      border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 10px;
+      border-radius: 16px; padding: 13px; display: flex; flex-direction: column; gap: 10px;
     }
-
-    .section-title { font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .card-title { font-size: 13px; font-weight: 800; color: var(--tiktok-cyan); display: flex; align-items: center; justify-content: space-between; }
 
     textarea, input[type="text"], select {
       width: 100%; background: var(--bg-input); border: 1px solid var(--border);
-      border-radius: 12px; padding: 10px 12px; color: var(--text-main); font-size: 14px; outline: none;
+      border-radius: 12px; padding: 9px 12px; color: white; font-size: 13px; outline: none;
     }
-    textarea { min-height: 60px; resize: none; }
+    textarea { min-height: 62px; resize: none; }
 
     .btn {
-      padding: 10px 14px; border-radius: 12px; border: none; font-weight: 700; font-size: 13px;
-      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      transition: 0.2s; color: white;
+      padding: 10px 12px; border-radius: 12px; border: none; font-weight: 800; font-size: 12px;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      color: white; transition: 0.15s;
     }
-    .btn:active { transform: scale(0.97); }
-    .btn-primary { background: linear-gradient(135deg, var(--primary), var(--purple)); }
+    .btn:active { transform: scale(0.96); }
+    .btn-pink { background: linear-gradient(135deg, var(--tiktok-pink), #e11d48); }
+    .btn-cyan { background: linear-gradient(135deg, #06b6d4, #2563eb); }
     .btn-green { background: var(--green); color: #022c22; }
     .btn-gold { background: linear-gradient(135deg, #f59e0b, #d97706); color: #1e1b4b; }
-    .btn-red { background: var(--red); }
-    .btn-outline { background: var(--bg-input); border: 1px solid var(--border); color: var(--text-main); }
-    .btn-sm { padding: 6px 10px; font-size: 11px; border-radius: 9px; }
+    .btn-dark { background: var(--bg-input); border: 1px solid var(--border); }
+    .btn-sm { padding: 7px 9px; font-size: 11px; border-radius: 9px; }
 
-    /* Filters & Studio Preview */
-    .filter-strip { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
-    .filter-chip {
-      padding: 6px 10px; border-radius: 20px; font-size: 11px; font-weight: 700;
+    .canvas-box {
+      position: relative; width: 100%; background: #020617; border-radius: 14px;
+      overflow: hidden; border: 1px solid var(--border); display: flex;
+      align-items: center; justify-content: center;
+    }
+    canvas { width: 100%; height: auto; display: block; }
+
+    .chip-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+    .chip-row::-webkit-scrollbar { display: none; }
+    .chip {
+      padding: 6px 11px; border-radius: 20px; font-size: 11px; font-weight: 700;
       background: var(--bg-input); border: 1px solid var(--border); color: var(--text-muted);
       cursor: pointer; white-space: nowrap;
     }
-    .filter-chip.active { background: var(--primary); color: white; border-color: #60a5fa; }
+    .chip.active { background: var(--tiktok-pink); color: white; border-color: var(--tiktok-pink); }
 
-    .studio-preview {
-      position: relative; width: 100%; min-height: 190px; max-height: 280px;
-      background: #020617; border-radius: 12px; overflow: hidden; display: flex;
-      align-items: center; justify-content: center; border: 1px solid var(--border);
+    /* CAMERA STAGE */
+    .cam-stage {
+      position: relative; width: 100%; height: 340px; border-radius: 16px;
+      overflow: hidden; background: #000; border: 1px solid var(--border);
     }
-    .studio-preview img, .studio-preview video, .studio-preview canvas {
-      width: 100%; max-height: 280px; object-fit: cover; transition: filter 0.2s;
+    #camCanvas { width: 100%; height: 100%; object-fit: cover; }
+    .cam-top-badge {
+      position: absolute; top: 10px; left: 10px; right: 10px;
+      display: flex; justify-content: space-between; align-items: center; z-index: 10;
     }
-    .overlay-text-badge {
-      position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
-      background: rgba(0,0,0,0.65); color: #fff; padding: 5px 14px; border-radius: 8px;
-      font-weight: 800; font-size: 15px; text-align: center; pointer-events: none;
-      text-shadow: 0 2px 4px rgba(0,0,0,0.9); max-width: 90%;
+    .rec-dot {
+      background: rgba(0,0,0,0.65); padding: 4px 10px; border-radius: 20px;
+      font-size: 11px; font-weight: 800; display: flex; align-items: center; gap: 5px;
     }
+    .cam-controls-overlay {
+      position: absolute; bottom: 12px; left: 0; right: 0;
+      display: flex; justify-content: center; align-items: center; gap: 18px; z-index: 10;
+    }
+    .shutter-photo {
+      width: 52px; height: 52px; border-radius: 50%; background: white;
+      border: 4px solid rgba(255,255,255,0.4); cursor: pointer; font-size: 20px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .shutter-video {
+      width: 62px; height: 62px; border-radius: 50%; background: var(--tiktok-pink);
+      border: 4px solid white; cursor: pointer; font-size: 12px; font-weight: 900; color: white;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .shutter-video.recording {
+      border-radius: 16px; animation: pulseRec 1s infinite;
+    }
+    @keyframes pulseRec { 0%, 100% { transform: scale(1); } 50% { transform: scale(0.92); } }
 
-    /* CSS Filter Presets */
-    .f-none { filter: none; }
-    .f-beauty { filter: brightness(1.12) contrast(1.05) saturate(1.18) blur(0.2px); }
-    .f-warm { filter: sepia(0.28) saturate(1.35) brightness(1.06); }
-    .f-cool { filter: hue-rotate(15deg) saturate(1.2) contrast(1.08); }
-    .f-vintage { filter: sepia(0.55) contrast(1.15) brightness(0.95); }
-    .f-bw { filter: grayscale(1) contrast(1.25); }
-
-    /* Feed Posts */
-    .post-card {
-      background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px;
-      padding: 14px; display: flex; flex-direction: column; gap: 10px;
-    }
-    .post-header { display: flex; justify-content: space-between; align-items: center; }
-    .user-info { display: flex; align-items: center; gap: 10px; }
-    .avatar {
-      width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center;
-      justify-content: center; font-weight: 800; font-size: 14px; color: white;
-    }
-    .lang-tag {
-      font-size: 10px; background: rgba(37, 99, 235, 0.2); color: #60a5fa;
-      padding: 3px 8px; border-radius: 10px; font-weight: 700;
-    }
-    .post-media-wrap { position: relative; border-radius: 12px; overflow: hidden; }
-    .post-media { width: 100%; max-height: 290px; object-fit: cover; display: block; border: 1px solid var(--border); }
-
-    /* Live Stage */
-    .live-stage {
-      position: relative; width: 100%; height: 270px; background: #020617;
-      border-radius: 16px; overflow: hidden; border: 1px solid var(--border);
-      display: flex; flex-direction: column; justify-content: space-between; padding: 12px;
-    }
-    #liveVideo {
-      position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
-      transform: scaleX(-1); z-index: 1;
-    }
-    .live-overlay { position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: center; }
-    .live-badge { background: var(--red); padding: 4px 10px; border-radius: 8px; font-size: 11px; font-weight: 800; }
-    .live-subtitles {
-      position: relative; z-index: 2; background: rgba(9, 13, 22, 0.85);
-      backdrop-filter: blur(6px); padding: 10px 12px; border-radius: 12px;
-      border: 1px solid rgba(255,255,255,0.12);
-    }
-
-    /* Sound Magic Grid */
-    .sfx-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-    .sfx-btn {
-      background: var(--bg-input); border: 1px solid var(--border); border-radius: 10px;
-      padding: 8px 4px; color: var(--text-main); font-size: 11px; font-weight: 700;
-      cursor: pointer; text-align: center;
-    }
-    .sfx-btn:active { background: var(--purple); }
-
-    /* Nav */
+    /* BOTTOM NAVIGATION */
     nav {
-      display: flex; background: var(--bg-card); border-top: 1px solid var(--border);
-      padding: 8px 4px; justify-content: space-around;
+      height: 58px; background: #000000; border-top: 1px solid #1e293b;
+      display: flex; justify-content: space-around; align-items: center; z-index: 40;
     }
-    .nav-btn {
-      background: none; border: none; color: var(--text-muted); font-size: 11px;
-      font-weight: 700; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer;
+    .nav-item {
+      background: none; border: none; color: var(--text-muted); font-size: 10px;
+      font-weight: 700; display: flex; flex-direction: column; align-items: center; gap: 2px;
+      cursor: pointer; flex: 1;
     }
-    .nav-btn.active { color: #60a5fa; }
-    .nav-btn span.ico { font-size: 18px; }
+    .nav-item.active { color: white; }
+    .nav-item span.ico { font-size: 19px; }
 
-    /* Modal */
-    .modal-backdrop {
-      position: absolute; inset: 0; background: rgba(2, 6, 23, 0.88);
-      display: none; justify-content: center; align-items: flex-end; z-index: 50; padding: 12px;
+    .create-plus-btn {
+      width: 44px; height: 30px; border-radius: 9px; background: white; color: black;
+      font-size: 20px; font-weight: 900; display: flex; align-items: center; justify-content: center;
+      box-shadow: -3px 0 0 var(--tiktok-cyan), 3px 0 0 var(--tiktok-pink);
     }
-    .modal-backdrop.open { display: flex; }
-    .modal-sheet {
+
+    /* MODALS */
+    .modal-bg {
+      position: absolute; inset: 0; background: rgba(0,0,0,0.88);
+      display: none; align-items: flex-end; z-index: 60; padding: 12px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal-card {
       width: 100%; background: var(--bg-card); border: 1px solid var(--border);
       border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 12px;
-      max-height: 88vh; overflow-y: auto;
     }
     .gift-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-    .gift-item {
+    .gift-box {
       background: var(--bg-input); border: 1px solid var(--border); border-radius: 12px;
-      padding: 10px 6px; text-align: center; cursor: pointer;
-    }
-    .gift-item:hover { border-color: var(--gold); }
-
-    .float-gift {
-      position: absolute; bottom: 90px; right: 20px; font-size: 36px; z-index: 30;
-      animation: floatUp 2s ease-out forwards; pointer-events: none;
-    }
-    @keyframes floatUp {
-      0% { transform: translateY(0) scale(0.7); opacity: 1; }
-      100% { transform: translateY(-140px) scale(1.4); opacity: 0; }
+      padding: 10px; text-align: center; cursor: pointer;
     }
   </style>
 </head>
 <body>
 <div class="app-shell">
-  <!-- Header -->
-  <header>
-    <div class="brand">
-      <div class="brand-icon">VB</div>
-      <h1>VoxBridge</h1>
+  <!-- TOP FLOATING BAR -->
+  <div class="top-bar">
+    <div class="brand-pill"><span class="brand-dot"></span> VoxBridge</div>
+    <div class="wallet-pills">
+      <div class="pill" style="color:#fbbf24;" onclick="openModal('buyModal')">🪙 <span id="uiCoins">300</span></div>
+      <div class="pill" style="color:#38bdf8;" onclick="openModal('cashModal')">💎 <span id="uiDiamonds">150</span></div>
     </div>
-    <div class="wallet-bar">
-      <div class="coin-pill" onclick="openModal('buyCoinsModal')">🪙 <span id="coinCount">250</span></div>
-      <div class="diamond-pill" onclick="openModal('cashOutModal')">💎 <span id="diamondCount">120</span></div>
+  </div>
+
+  <!-- 1. TIKTOK FULLSCREEN FEED -->
+  <section id="feedScreen" class="screen active"></section>
+
+  <!-- 2. PRO CAMERA: PHOTO CAPTURE & VIDEO RECORDING WITH BEAUTY + EFFECTS -->
+  <section id="cameraScreen" class="screen">
+    <div class="studio-container">
+      <div class="card" style="padding:10px;">
+        <div class="card-title">
+          <span>📹 Pro Beauty Camera & Effects</span>
+          <button class="btn btn-cyan btn-sm" id="camPowerBtn" onclick="toggleProCamera()">📷 Kameraa Bani</button>
+        </div>
+
+        <div class="cam-stage">
+          <video id="rawCamVideo" autoplay playsinline muted style="display:none;"></video>
+          <canvas id="camCanvas" width="360" height="480"></canvas>
+
+          <div class="cam-top-badge">
+            <div class="rec-dot" id="camStatusBadge">⚪ Kameraa Bani</div>
+            <button class="btn btn-dark btn-sm" onclick="flipCamera()">🔄 Flip</button>
+          </div>
+
+          <div class="cam-controls-overlay">
+            <button class="shutter-photo" title="Photo Ka'i" onclick="captureProPhoto()">📸</button>
+            <button class="shutter-video" id="recVideoBtn" title="Video Waraabi" onclick="toggleVideoRecord()">REC</button>
+          </div>
+        </div>
+
+        <!-- BEAUTY & CLEAN ENHANCERS -->
+        <div style="font-size:11px; font-weight:700; color:var(--tiktok-cyan);">✨ Bareechituu & Qulqulleessituu (Beauty & HD Clean):</div>
+        <div class="chip-row" id="camFilterRow">
+          <button class="chip active" onclick="setCamFilter('normal', this)">Normal</button>
+          <button class="chip" onclick="setCamFilter('beauty', this)">✨ Beauty Smooth</button>
+          <button class="chip" onclick="setCamFilter('hdclean', this)">💎 HD Qulqulluu</button>
+          <button class="chip" onclick="setCamFilter('golden', this)">☀️ Golden Glow</button>
+          <button class="chip" onclick="setCamFilter('neon', this)">🌈 Neon Vibe</button>
+          <button class="chip" onclick="setCamFilter('cinema', this)">🎬 Cinema B&W</button>
+        </div>
+
+        <!-- AR EFFECTS & STICKERS -->
+        <div style="font-size:11px; font-weight:700; color:#fbbf24;">🎭 Effects & Stickers Yeroo Waraabbii:</div>
+        <div class="chip-row" id="camEffectRow">
+          <button class="chip active" onclick="setCamEffect('none', this)">No Effect</button>
+          <button class="chip" onclick="setCamEffect('sparkles', this)">✨ Sparkles</button>
+          <button class="chip" onclick="setCamEffect('crown', this)">👑 Gold Crown</button>
+          <button class="chip" onclick="setCamEffect('glasses', this)">😎 Cool Shades</button>
+          <button class="chip" onclick="setCamEffect('hearts', this)">❤️ Love Aura</button>
+          <button class="chip" onclick="setCamEffect('liveframe', this)">📺 TikTok Frame</button>
+        </div>
+
+        <!-- CAPTURED MEDIA PREVIEW -->
+        <div id="capturedResultBox" style="display:none; flex-direction:column; gap:8px; background:#0b1120; padding:10px; border-radius:12px; border:1px solid var(--green);">
+          <div style="font-size:12px; font-weight:800; color:#34d399;" id="capturedTitle">✅ Qophaa'eera!</div>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-pink btn-sm" style="flex:1;" onclick="postCapturedToFeed()">🚀 Feed Irratti Maxxansi</button>
+            <a id="downloadCapturedBtn" class="btn btn-gold btn-sm" style="text-decoration:none;" download="VoxBridge_Pro.webm">⬇️ Download</a>
+          </div>
+        </div>
+      </div>
     </div>
-  </header>
+  </section>
 
-  <main>
-    <!-- SCREEN 1: FEED & STUDIO -->
-    <section id="feedScreen" class="screen active">
+  <!-- 3. PHOTO BACKGROUND CHANGER, HD CLEANER & TALKING VIDEO STUDIO -->
+  <section id="studioScreen" class="screen">
+    <div class="studio-container">
+      <div style="display:flex; gap:6px;">
+        <button class="btn btn-pink btn-sm" style="flex:1;" id="btnModeBg" onclick="switchStudioTab('bg')">🖼️ Photo Background & Clean</button>
+        <button class="btn btn-dark btn-sm" style="flex:1;" id="btnModeTalk" onclick="switchStudioTab('talk')">🎬 Photo ➔ Talking Video</button>
+      </div>
+
+      <!-- TAB A: PHOTO BACKGROUND CHANGER & CLEANER -->
+      <div id="tabBgEditor" class="card">
+        <div class="card-title"><span>🖼️ Photo Background Jijjiiri & Qulqulleessi</span></div>
+
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-cyan btn-sm" style="flex:1;" onclick="document.getElementById('bgSubjectInput').click()">👤 Suuraa Kee Filadhu</button>
+          <button class="btn btn-dark btn-sm" style="flex:1;" onclick="document.getElementById('customBgInput').click()">🌄 Background Biroo</button>
+        </div>
+        <input type="file" id="bgSubjectInput" accept="image/*" hidden onchange="loadSubjectPhoto(event)" />
+        <input type="file" id="customBgInput" accept="image/*" hidden onchange="loadCustomBgPhoto(event)" />
+
+        <div class="canvas-box">
+          <canvas id="bgEditorCanvas" width="360" height="440"></canvas>
+        </div>
+
+        <!-- BACKGROUND SCENE PRESETS -->
+        <div style="font-size:11px; font-weight:700; color:var(--tiktok-cyan);">🌍 Iddoo Duubaa (Background Scenes) Filadhu:</div>
+        <div class="chip-row">
+          <button class="chip active" onclick="setBgScene('original', this)">Original</button>
+          <button class="chip" onclick="setBgScene('blur', this)">📷 Portrait Blur</button>
+          <button class="chip" onclick="setBgScene('neon', this)">💜 Neon Studio</button>
+          <button class="chip" onclick="setBgScene('beach', this)">🏖️ Sunset Beach</button>
+          <button class="chip" onclick="setBgScene('city', this)">🏙️ Luxury City</button>
+          <button class="chip" onclick="setBgScene('nature', this)">🌿 Green Nature</button>
+          <button class="chip" onclick="setBgScene('studioWhite', this)">⬜ Clean Studio</button>
+        </div>
+
+        <!-- PHOTO CLEANER & BEAUTY SLIDERS -->
+        <div style="display:flex; flex-direction:column; gap:6px; background:#0b1120; padding:9px; border-radius:10px;">
+          <div style="display:flex; align-items:center; gap:8px; font-size:11px;">
+            <span style="width:95px;">✨ Qulqullina (HD):</span>
+            <input type="range" id="bgCleanSlider" min="80" max="150" value="112" style="flex:1;" oninput="renderBgCanvas()" />
+          </div>
+          <div style="display:flex; align-items:center; gap:8px; font-size:11px;">
+            <span style="width:95px;">✂️ BG Cutout:</span>
+            <input type="range" id="bgCutoutSlider" min="0" max="100" value="45" style="flex:1;" oninput="renderBgCanvas()" />
+          </div>
+          <div style="display:flex; align-items:center; gap:8px; font-size:11px;">
+            <span style="width:95px;">🔍 Size Kee:</span>
+            <input type="range" id="subjectScaleSlider" min="60" max="125" value="92" style="flex:1;" oninput="renderBgCanvas()" />
+          </div>
+        </div>
+
+        <input type="text" id="bgTextOverlay" placeholder="✍️ Barreeffama suuraa irra kaa'i..." oninput="renderBgCanvas()" />
+
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-pink btn-sm" style="flex:1;" onclick="publishBgPhoto()">🚀 Feed Irratti Maxxansi</button>
+          <button class="btn btn-green btn-sm" onclick="downloadBgPhoto()">⬇️ Save HD</button>
+        </div>
+      </div>
+
+      <!-- TAB B: PHOTO TO TALKING VIDEO -->
+      <div id="tabTalkVideo" class="card" style="display:none;">
+        <div class="card-title"><span>🎬 Photo ➔ Video Dubbing (Akka Dubbatu Gochuu)</span></div>
+        <button class="btn btn-cyan btn-sm" onclick="document.getElementById('talkPhotoInput').click()">🖼️ Suuraa Filadhu</button>
+        <input type="file" id="talkPhotoInput" accept="image/*" hidden onchange="loadTalkPhoto(event)" />
+
+        <div class="canvas-box">
+          <canvas id="talkCanvas" width="360" height="420"></canvas>
+        </div>
+
+        <textarea id="talkSpeechInput" placeholder="Waan suuraan kun dubbatu barreessi..."></textarea>
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-gold btn-sm" style="flex:1;" onclick="playTalkPreview()">🔊 Dubbachiisi</button>
+          <button class="btn btn-green btn-sm" style="flex:1;" onclick="renderAndPostTalkVideo()">🚀 Video Uumi & Post</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. AI VOICE STUDIO: TEXT <-> SPEECH -->
+  <section id="voiceScreen" class="screen">
+    <div class="studio-container">
       <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <span class="section-title">🎬 Studio: Post, Filter & Photo-to-Video</span>
-          <select id="postLang" style="width:auto; padding:4px 8px; font-size:11px;">
-            <option value="om-ET">Afaan Oromoo</option>
-            <option value="am-ET">አማርኛ</option>
-            <option value="en-US">English</option>
-            <option value="ar-SA">العربية</option>
-            <option value="so-SO">Soomaali</option>
+        <div class="card-title"><span>🗣️ Barreeffama ➔ Sagalee (Text-to-Speech)</span></div>
+        <textarea id="ttsBox" placeholder="Barreeffama kee barreessi... AI sagaleedhaan dubbisa!"></textarea>
+        <div style="display:flex; gap:6px;">
+          <select id="ttsPitchSel" style="flex:1; font-size:12px;">
+            <option value="1.0">Sagalee Sirrii</option>
+            <option value="1.35">Sagalee Dubaraa / Qal'aa</option>
+            <option value="0.75">Sagalee Dhiiraa / Furdaa</option>
           </select>
-        </div>
-
-        <textarea id="postText" placeholder="Yaada kee barreessi... (AI gara afaan hundaatti hiika)"></textarea>
-
-        <!-- Media Upload Buttons -->
-        <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <button class="btn btn-outline btn-sm" style="flex:1;" onclick="document.getElementById('photoInput').click()">🖼️ Photo</button>
-          <button class="btn btn-outline btn-sm" style="flex:1;" onclick="document.getElementById('videoInput').click()">🎥 Video</button>
-          <button class="btn btn-primary btn-sm" style="flex:1.4;" onclick="document.getElementById('p2vInput').click()">✨ Photo ➔ Video</button>
-          <button class="btn btn-outline btn-sm" id="recPostVoiceBtn" onclick="toggleVoiceNote()">🎙️ Dub</button>
-        </div>
-        <input type="file" id="photoInput" accept="image/*" hidden onchange="handleMediaSelect(event, 'image')" />
-        <input type="file" id="videoInput" accept="video/*" hidden onchange="handleMediaSelect(event, 'video')" />
-        <input type="file" id="p2vInput" accept="image/*" multiple hidden onchange="handlePhotoToVideoSelect(event)" />
-
-        <!-- PHOTO TO VIDEO STUDIO -->
-        <div id="p2vBox" style="display:none; flex-direction:column; gap:8px; background:#0b1120; padding:10px; border-radius:12px; border:1px solid #3b82f6;">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <span style="font-size:12px; font-weight:800; color:#60a5fa;">✨ Photo-to-Video Converter (<span id="p2vCount">0</span> Photos)</span>
-            <button class="btn btn-red btn-sm" onclick="closeP2V()">✕</button>
-          </div>
-          <div class="studio-preview" style="min-height:200px;">
-            <canvas id="p2vCanvas" width="400" height="240"></canvas>
-          </div>
-          <div style="display:flex; gap:6px;">
-            <select id="p2vMotion" style="font-size:11px; padding:6px;">
-              <option value="zoomIn">🔍 Motion: Zoom In</option>
-              <option value="zoomOut">🔭 Motion: Zoom Out</option>
-              <option value="pan">↔️ Motion: Pan Slide</option>
-            </select>
-            <select id="p2vMusic" style="font-size:11px; padding:6px;">
-              <option value="beat">🎵 Beat: Afrobeat Vibe</option>
-              <option value="chill">🎹 Beat: Chill Piano</option>
-              <option value="none">🔇 Sagalee Malee</option>
-            </select>
-          </div>
-          <input type="text" id="p2vCaption" placeholder="Barreeffama viidiyoo irra oolu..." style="font-size:12px; padding:7px;" />
-          <div style="display:flex; gap:6px;">
-            <button class="btn btn-green btn-sm" style="flex:1;" id="renderP2VBtn" onclick="renderPhotoToVideo()">🎬 Video Uumi & Post Qopheessi</button>
-            <a id="downloadP2VLink" class="btn btn-gold btn-sm" style="display:none; text-decoration:none;" download="VoxBridge_Video.webm">⬇️ Download</a>
-          </div>
-          <div id="p2vStatus" style="font-size:11px; color:#34d399; text-align:center;"></div>
-        </div>
-
-        <!-- PHOTO / VIDEO EDITOR STUDIO -->
-        <div id="mediaEditorBox" style="display:none; flex-direction:column; gap:8px; background:#0b1120; padding:10px; border-radius:12px; border:1px solid var(--border);">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <span style="font-size:11px; font-weight:700; color:#60a5fa;">🎨 Photo & Video Filter Studio</span>
-            <button class="btn btn-red btn-sm" onclick="clearMedia()">✕ Haqi</button>
-          </div>
-
-          <div class="studio-preview">
-            <img id="previewImg" class="f-none" style="display:none;" />
-            <video id="previewVid" class="f-none" controls style="display:none;"></video>
-            <div id="previewOverlayText" class="overlay-text-badge" style="display:none;"></div>
-          </div>
-
-          <div class="filter-strip">
-            <button class="filter-chip active" onclick="setMediaFilter('f-none', this)">Normal</button>
-            <button class="filter-chip" onclick="setMediaFilter('f-beauty', this)">✨ Beauty</button>
-            <button class="filter-chip" onclick="setMediaFilter('f-warm', this)">☀️ Warm</button>
-            <button class="filter-chip" onclick="setMediaFilter('f-cool', this)">❄️ Cool</button>
-            <button class="filter-chip" onclick="setMediaFilter('f-vintage', this)">🎞️ Vintage</button>
-            <button class="filter-chip" onclick="setMediaFilter('f-bw', this)">🖤 B&W</button>
-          </div>
-
-          <div style="display:flex; align-items:center; gap:8px; font-size:11px; color:var(--text-muted);">
-            <span>☀️ Ifa:</span>
-            <input type="range" id="brightnessRange" min="60" max="150" value="100" style="flex:1;" oninput="updateBrightness()" />
-          </div>
-          <input type="text" id="stickerTextInput" placeholder="✍️ Barreeffama suuraa/viidiyoo irra kaa'i..." oninput="updateOverlayText()" style="font-size:12px; padding:7px;" />
-        </div>
-
-        <div id="voiceStatus" style="font-size:11px; color:#34d399; display:none;">🎙️ Dubbing qophaa'eera!</div>
-
-        <button class="btn btn-primary" onclick="publishPost()">🚀 Maxxansi (Publish)</button>
-      </div>
-
-      <div id="feedList" style="display:flex; flex-direction:column; gap:12px;"></div>
-    </section>
-
-    <!-- SCREEN 2: LIVE STREAM, FILTERS & SOUND MAGIC -->
-    <section id="liveScreen" class="screen">
-      <div class="live-stage">
-        <video id="liveVideo" class="f-none" autoplay playsinline muted></video>
-        <div class="live-overlay">
-          <span class="live-badge" id="liveStateBadge">OFFLINE</span>
-          <span style="background:rgba(0,0,0,0.6); padding:4px 10px; border-radius:10px; font-size:11px;">👁️ <span id="viewerCount">0</span></span>
-        </div>
-        <div class="live-subtitles">
-          <div style="font-size:11px; color:#94a3b8;" id="liveOriginalText">Kameraa banii Live AI, Filter fi Sound Magic jalqabi...</div>
-          <div style="font-size:14px; font-weight:700; color:#38bdf8; margin-top:3px;" id="liveTranslatedText">🌍 Live AI Translation</div>
+          <button class="btn btn-pink btn-sm" style="flex:1;" onclick="runTTS()">🔊 Dubbisi</button>
         </div>
       </div>
 
       <div class="card">
-        <span class="section-title">✨ Live Camera Filters</span>
-        <div class="filter-strip">
-          <button class="filter-chip active" onclick="setLiveFilter('f-none', this)">Normal</button>
-          <button class="filter-chip" onclick="setLiveFilter('f-beauty', this)">✨ Beauty Glow</button>
-          <button class="filter-chip" onclick="setLiveFilter('f-warm', this)">☀️ Golden Warm</button>
-          <button class="filter-chip" onclick="setLiveFilter('f-cool', this)">❄️ Cool Tone</button>
-          <button class="filter-chip" onclick="setLiveFilter('f-vintage', this)">🎞️ Retro</button>
+        <div class="card-title"><span>🎙️ Sagalee ➔ Barreeffama (Speech-to-Text)</span></div>
+        <textarea id="sttBox" placeholder="Maayikroofoonii tuqiitii dubbadhu — asitti barreeffama..."></textarea>
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-cyan btn-sm" style="flex:1;" id="sttToggleBtn" onclick="toggleSTT()">🎙️ Dubbadhu</button>
+          <button class="btn btn-dark btn-sm" onclick="navigator.clipboard.writeText(document.getElementById('sttBox').value); alert('Copied!')">📋 Copy</button>
         </div>
       </div>
+    </div>
+  </section>
 
-      <div class="card">
-        <span class="section-title">🎛️ Sound Magic & Voice Changer</span>
-        <div style="display:flex; gap:6px; align-items:center;">
-          <select id="voicePitchMode" style="font-size:12px;">
-            <option value="1.0">🎙️ Sagalee Kee Sirrii (Normal)</option>
-            <option value="1.55">🐿️ Chipmunk (Sagalee Qal'aa)</option>
-            <option value="0.72">🦍 Deep Bass (Sagalee Furdaa)</option>
-            <option value="1.25">🤖 Robot / AI Effect</option>
-          </select>
-          <button class="btn btn-primary btn-sm" onclick="testVoiceMagic()">🔊 Yaali</button>
-        </div>
-        <div class="sfx-grid">
-          <button class="sfx-btn" onclick="playSoundEffect('applause')">👏 Harka</button>
-          <button class="sfx-btn" onclick="playSoundEffect('laugh')">😂 Kolfa</button>
-          <button class="sfx-btn" onclick="playSoundEffect('drum')">🥁 Dibbee</button>
-          <button class="sfx-btn" onclick="playSoundEffect('magic')">✨ Magic</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <div style="display:flex; gap:8px;">
-          <select id="liveTargetLang" style="flex:1; font-size:12px;">
-            <option value="en-US">Hiika: English</option>
-            <option value="om-ET">Hiika: Afaan Oromoo</option>
-            <option value="am-ET">Hiika: አማርኛ</option>
-            <option value="ar-SA">Hiika: العربية</option>
-          </select>
-          <button class="btn btn-green" id="startLiveBtn" onclick="toggleLiveStream()">📹 Go Live</button>
-        </div>
-        <button class="btn btn-gold" onclick="openGiftModal('Live Host (Ati)')">🎁 Kennaa (Gift) Ergi</button>
-      </div>
-    </section>
-
-    <!-- SCREEN 3: PROFILE & INTERNATIONAL WALLET -->
-    <section id="profileScreen" class="screen">
-      <div class="card" style="align-items:center; text-align:center;">
-        <div class="avatar" style="width:64px; height:64px; font-size:24px; background:linear-gradient(135deg,#2563eb,#7c3aed);">VB</div>
-        <h3>Creator Studio</h3>
-        <p style="font-size:12px; color:var(--text-muted);">Global Creator • Photo-to-Video & AI Dubbing</p>
-        <div style="display:flex; gap:10px; width:100%; margin-top:6px;">
-          <div style="flex:1; background:var(--bg-input); padding:10px; border-radius:12px;">
-            <div style="font-size:18px; font-weight:800; color:#fbbf24;" id="profCoins">250</div>
-            <div style="font-size:11px; color:var(--text-muted);">Coins</div>
-          </div>
-          <div style="flex:1; background:var(--bg-input); padding:10px; border-radius:12px;">
-            <div style="font-size:18px; font-weight:800; color:#38bdf8;" id="profDiamonds">120</div>
-            <div style="font-size:11px; color:var(--text-muted);">Diamonds</div>
-          </div>
-        </div>
-        <div style="display:flex; gap:8px; width:100%; margin-top:6px;">
-          <button class="btn btn-gold" style="flex:1;" onclick="openModal('buyCoinsModal')">🪙 Coin Biti</button>
-          <button class="btn btn-green" style="flex:1;" onclick="openModal('cashOutModal')">💸 Maallaqa Baafadhu</button>
-        </div>
-      </div>
-    </section>
-  </main>
-
+  <!-- BOTTOM NAVIGATION -->
   <nav>
-    <button class="nav-btn active" onclick="switchTab('feedScreen', this)"><span class="ico">🎬</span>Studio</button>
-    <button class="nav-btn" onclick="switchTab('liveScreen', this)"><span class="ico">📹</span>Live AI</button>
-    <button class="nav-btn" onclick="switchTab('profileScreen', this)"><span class="ico">🌍</span>Wallet</button>
+    <button class="nav-item active" onclick="goScreen('feedScreen', this)"><span class="ico">🏠</span>Home</button>
+    <button class="nav-item" onclick="goScreen('studioScreen', this)"><span class="ico">🖼️</span>BG Edit</button>
+    <button class="nav-item" onclick="goScreen('cameraScreen', this)"><div class="create-plus-btn">📹</div></button>
+    <button class="nav-item" onclick="goScreen('voiceScreen', this)"><span class="ico">🎙️</span>AI Voice</button>
+    <button class="nav-item" onclick="openModal('cashModal')"><span class="ico">🌍</span>Wallet</button>
   </nav>
 
   <!-- GIFT MODAL -->
-  <div class="modal-backdrop" id="giftModal">
-    <div class="modal-sheet">
+  <div class="modal-bg" id="giftModal">
+    <div class="modal-card">
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <h4>🎁 Kennaa Ergi (<span id="giftTargetName">Creator</span>)</h4>
-        <button class="btn btn-outline btn-sm" onclick="closeModal('giftModal')">✕</button>
+        <button class="btn btn-dark btn-sm" onclick="closeModal('giftModal')">✕</button>
       </div>
       <div class="gift-grid">
-        <div class="gift-item" onclick="sendGift('🌹 Rose', 10)"><div style="font-size:26px;">🌹</div><div style="font-size:12px; font-weight:700;">Rose</div><div style="font-size:11px; color:#fbbf24;">10 🪙</div></div>
-        <div class="gift-item" onclick="sendGift('☕ Buna', 30)"><div style="font-size:26px;">☕</div><div style="font-size:12px; font-weight:700;">Buna</div><div style="font-size:11px; color:#fbbf24;">30 🪙</div></div>
-        <div class="gift-item" onclick="sendGift('🦁 Leenca', 100)"><div style="font-size:26px;">🦁</div><div style="font-size:12px; font-weight:700;">Leenca</div><div style="font-size:11px; color:#fbbf24;">100 🪙</div></div>
+        <div class="gift-box" onclick="sendGift(10)"><div style="font-size:26px;">🌹</div><div style="font-size:12px;font-weight:700;">Rose (10🪙)</div></div>
+        <div class="gift-box" onclick="sendGift(30)"><div style="font-size:26px;">☕</div><div style="font-size:12px;font-weight:700;">Buna (30🪙)</div></div>
+        <div class="gift-box" onclick="sendGift(100)"><div style="font-size:26px;">🦁</div><div style="font-size:12px;font-weight:700;">Leenca (100🪙)</div></div>
       </div>
     </div>
   </div>
 
   <!-- BUY COINS MODAL -->
-  <div class="modal-backdrop" id="buyCoinsModal">
-    <div class="modal-sheet">
+  <div class="modal-bg" id="buyModal">
+    <div class="modal-card">
       <div style="display:flex; justify-content:space-between; align-items:center;">
-        <h4>🪙 Coins Guuttadhu</h4>
-        <button class="btn btn-outline btn-sm" onclick="closeModal('buyCoinsModal')">✕</button>
+        <h4>🪙 Coins Biti</h4>
+        <button class="btn btn-dark btn-sm" onclick="closeModal('buyModal')">✕</button>
       </div>
-      <button class="btn btn-outline" onclick="addCoins(100)">100 Coins — $1.99 / 250 ETB</button>
-      <button class="btn btn-gold" onclick="addCoins(500)">500 Coins — $8.99 / 1,100 ETB</button>
+      <button class="btn btn-gold" onclick="coins+=200; syncWallet(); closeModal('buyModal');">+200 Coins ($2.99 / 350 ETB)</button>
     </div>
   </div>
 
   <!-- CASH OUT MODAL -->
-  <div class="modal-backdrop" id="cashOutModal">
-    <div class="modal-sheet">
+  <div class="modal-bg" id="cashModal">
+    <div class="modal-card">
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <h4>🌍 International & Local Cash-Out</h4>
-        <button class="btn btn-outline btn-sm" onclick="closeModal('cashOutModal')">✕</button>
+        <button class="btn btn-dark btn-sm" onclick="closeModal('cashModal')">✕</button>
       </div>
       <div style="background:var(--bg-input); padding:10px; border-radius:12px; font-size:13px;">
-        Diamonds: <strong style="color:#38bdf8;" id="cashDiamonds">120</strong> =
-        <strong style="color:#34d399;">$<span id="cashUsd">2.40</span> USD</strong>
-        (<strong style="color:#fbbf24;"><span id="cashEtb">300</span> ETB</strong>)
+        Diamonds: <strong style="color:#38bdf8;" id="modalDiamonds">150</strong> =
+        <strong style="color:#34d399;">$<span id="modalUsd">3.00</span> USD</strong> /
+        <strong style="color:#fbbf24;"><span id="modalEtb">375</span> ETB</strong>
       </div>
       <select id="payoutMethod">
-        <option value="Telebirr (Ethiopia)">🇪🇹 Telebirr (Lakkoofsa Bilbilaa)</option>
-        <option value="CBE Birr / Bank (Ethiopia)">🇪🇹 Commercial Bank of Ethiopia (CBE)</option>
-        <option value="PayPal (Global)">🌍 PayPal (Email Address)</option>
-        <option value="Wise / Payoneer (Global)">🌍 Wise / Payoneer (Global Account)</option>
-        <option value="USDT TRC20 (Crypto)">🪙 USDT (TRC20 Wallet Address)</option>
-        <option value="International Bank Wire (SWIFT)">🏦 International Bank (IBAN / SWIFT)</option>
+        <option value="Telebirr">🇪🇹 Telebirr</option>
+        <option value="CBE Bank">🇪🇹 Commercial Bank of Ethiopia (CBE)</option>
+        <option value="PayPal">🌍 PayPal</option>
+        <option value="Wise / Payoneer">🌍 Wise / Payoneer</option>
+        <option value="USDT TRC20">🪙 USDT (TRC20 Crypto)</option>
+        <option value="SWIFT Wire">🏦 International Bank (SWIFT)</option>
       </select>
-      <input type="text" id="payoutAccountInput" placeholder="Lakkoofsa herregaa / Email / Wallet galchi..." />
-      <button class="btn btn-green" onclick="requestCashOut()">✅ Maallaqa Baafadhu</button>
+      <input type="text" id="payoutAcc" placeholder="Lakkoofsa herregaa / Email / Wallet..." />
+      <button class="btn btn-green" onclick="processCashOut()">✅ Maallaqa Baafadhu</button>
     </div>
   </div>
 </div>
 
 <script>
-  let userCoins = 250;
-  let userDiamonds = 120;
-  let activeGiftTarget = '';
-  let selectedMediaType = null;
-  let selectedMediaUrl = null;
-  let currentFilterClass = 'f-none';
-  let currentBrightness = 100;
-  let currentOverlayText = '';
-  let recordedAudioUrl = null;
-  let mediaRecorder = null;
-  let audioChunks = [];
-  let liveStream = null;
-  let recognition = null;
-  let p2vImages = [];
-  let p2vAnimFrame = null;
+  let coins = 300, diamonds = 150;
+  let camStream = null, camAnimId = null, facingMode = 'user';
+  let activeCamFilter = 'normal', activeCamEffect = 'none';
+  let camRecorder = null, camChunks = [], isRecordingVideo = false;
+  let lastCapturedUrl = null, lastCapturedType = null;
 
-  const samplePosts = [
+  let subjectImg = null, customBgImg = null, activeBgScene = 'original';
+  let talkImg = null, talkAnimId = null, isTalking = false;
+  let sttInstance = null, isSttOn = false;
+
+  const feedData = [
     {
-      id: 1, author: 'Caaltuu T.', lang: 'om-ET',
-      text: 'Baga gara VoxBridge nagayaan dhuftan! Suuraa gara viidiyootti jijjiiruun ni danda\'ama.',
-      mediaType: 'none', mediaUrl: '', filter: 'f-none', brightness: 100, overlayText: ''
+      author: '@Caaltuu_Studio',
+      caption: 'Kameraa Beauty & Effects fi Background Changer haaraa yaalaa! 📹✨🖼️',
+      music: 'VoxBridge Pro Studio Audio',
+      type: 'image',
+      url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80',
+      likes: 1850
     }
   ];
 
-  function syncUI() {
-    document.getElementById('coinCount').innerText = userCoins;
-    document.getElementById('diamondCount').innerText = userDiamonds;
-    document.getElementById('profCoins').innerText = userCoins;
-    document.getElementById('profDiamonds').innerText = userDiamonds;
-    document.getElementById('cashDiamonds').innerText = userDiamonds;
-    document.getElementById('cashUsd').innerText = (userDiamonds * 0.02).toFixed(2);
-    document.getElementById('cashEtb').innerText = Math.round(userDiamonds * 2.5);
+  function syncWallet() {
+    document.getElementById('uiCoins').innerText = coins;
+    document.getElementById('uiDiamonds').innerText = diamonds;
+    document.getElementById('modalDiamonds').innerText = diamonds;
+    document.getElementById('modalUsd').innerText = (diamonds * 0.02).toFixed(2);
+    document.getElementById('modalEtb').innerText = Math.round(diamonds * 2.5);
   }
 
-  function switchTab(screenId, btn) {
+  function goScreen(id, btn) {
     document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-    document.getElementById(screenId).classList.add('active');
-    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    syncUI();
+    document.getElementById(id).classList.add('active');
+    if (btn) {
+      document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
   }
 
-  function openModal(id) { syncUI(); document.getElementById(id).classList.add('open'); }
+  function openModal(id) { syncWallet(); document.getElementById(id).classList.add('open'); }
   function closeModal(id) { document.getElementById(id).classList.remove('open'); }
 
-  // PHOTO TO VIDEO CONVERTER
-  function handlePhotoToVideoSelect(e) {
-    const files = Array.from(e.target.files);
-    if (!files.length) return;
-    clearMedia();
-    p2vImages = [];
-    document.getElementById('p2vBox').style.display = 'flex';
-    document.getElementById('p2vCount').innerText = files.length;
-    document.getElementById('downloadP2VLink').style.display = 'none';
-    document.getElementById('p2vStatus').innerText = 'Suuraawwan qophaa\'aniiru! "Video Uumi" tuqi.';
-
-    let loaded = 0;
-    files.forEach(file => {
-      const img = new Image();
-      img.onload = () => {
-        p2vImages.push(img);
-        loaded++;
-        if (loaded === files.length) startP2VPreviewLoop();
-      };
-      img.src = URL.createObjectURL(file);
-    });
-  }
-
-  function startP2VPreviewLoop() {
-    if (p2vAnimFrame) cancelAnimationFrame(p2vAnimFrame);
-    const canvas = document.getElementById('p2vCanvas');
-    const ctx = canvas.getContext('2d');
-    const startTime = performance.now();
-
-    function drawFrame(now) {
-      if (!p2vImages.length) return;
-      const elapsed = (now - startTime) / 1000;
-      const slideDuration = 2.5;
-      const idx = Math.floor(elapsed / slideDuration) % p2vImages.length;
-      const progress = (elapsed % slideDuration) / slideDuration;
-      const img = p2vImages[idx];
-      const motion = document.getElementById('p2vMotion').value;
-
-      ctx.fillStyle = '#020617';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      let scale = 1.0, offsetX = 0;
-      if (motion === 'zoomIn') scale = 1.0 + progress * 0.22;
-      else if (motion === 'zoomOut') scale = 1.22 - progress * 0.22;
-      else if (motion === 'pan') { scale = 1.15; offsetX = (progress - 0.5) * 45; }
-
-      const w = canvas.width * scale;
-      const h = canvas.height * scale;
-      const x = (canvas.width - w) / 2 + offsetX;
-      const y = (canvas.height - h) / 2;
-      ctx.drawImage(img, x, y, w, h);
-
-      const cap = document.getElementById('p2vCaption').value.trim();
-      if (cap) {
-        ctx.fillStyle = 'rgba(0,0,0,0.65)';
-        ctx.fillRect(20, canvas.height - 46, canvas.width - 40, 32);
-        ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 15px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(cap, canvas.width / 2, canvas.height - 25);
-      }
-
-      p2vAnimFrame = requestAnimationFrame(drawFrame);
-    }
-    p2vAnimFrame = requestAnimationFrame(drawFrame);
-  }
-
-  function renderPhotoToVideo() {
-    if (!p2vImages.length) return;
-    const canvas = document.getElementById('p2vCanvas');
-    const btn = document.getElementById('renderP2VBtn');
-    const status = document.getElementById('p2vStatus');
-    btn.disabled = true;
-    status.innerText = '⏳ Viidiyoo uumaa jira... (Sekondii 4 eegi)';
-
-    const stream = canvas.captureStream(30);
-    const musicMode = document.getElementById('p2vMusic').value;
-    let audioCtx = null;
-
-    if (musicMode !== 'none') {
-      try {
-        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        const dest = audioCtx.createMediaStreamDestination();
-        const notes = musicMode === 'beat' ? [261.6, 329.6, 392.0, 523.2] : [220.0, 261.6, 329.6, 392.0];
-        notes.forEach((freq, idx) => {
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = musicMode === 'beat' ? 'triangle' : 'sine';
-          osc.frequency.setValueAtTime(freq, audioCtx.currentTime + idx * 0.9);
-          gain.gain.setValueAtTime(0.08, audioCtx.currentTime + idx * 0.9);
-          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + (idx + 1) * 0.9);
-          osc.connect(gain);
-          gain.connect(dest);
-          osc.start(audioCtx.currentTime + idx * 0.9);
-          osc.stop(audioCtx.currentTime + (idx + 1) * 0.9);
-        });
-        dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
-      } catch (e) {}
-    }
-
-    const recorder = new MediaRecorder(stream);
-    const chunks = [];
-    recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
-    recorder.onstop = () => {
-      const blob = new Blob(chunks, { type: 'video/webm' });
-      const videoUrl = URL.createObjectURL(blob);
-      selectedMediaType = 'video';
-      selectedMediaUrl = videoUrl;
-      currentOverlayText = document.getElementById('p2vCaption').value.trim();
-
-      const dl = document.getElementById('downloadP2VLink');
-      dl.href = videoUrl;
-      dl.style.display = 'inline-flex';
-      btn.disabled = false;
-      status.innerText = '✅ Viidiyoon qophaa\'eera! "Maxxansi" ykn "Download" tuqi.';
-      if (audioCtx) audioCtx.close();
-    };
-
-    recorder.start();
-    setTimeout(() => recorder.stop(), 4000);
-  }
-
-  function closeP2V() {
-    if (p2vAnimFrame) cancelAnimationFrame(p2vAnimFrame);
-    p2vImages = [];
-    document.getElementById('p2vBox').style.display = 'none';
-    document.getElementById('p2vInput').value = '';
-  }
-
-  // STANDARD PHOTO & VIDEO EDITOR
-  function handleMediaSelect(e, type) {
-    const file = e.target.files[0];
-    if (!file) return;
-    closeP2V();
-    selectedMediaType = type;
-    selectedMediaUrl = URL.createObjectURL(file);
-
-    document.getElementById('mediaEditorBox').style.display = 'flex';
-    const img = document.getElementById('previewImg');
-    const vid = document.getElementById('previewVid');
-
-    if (type === 'image') {
-      img.src = selectedMediaUrl; img.style.display = 'block'; vid.style.display = 'none';
-    } else {
-      vid.src = selectedMediaUrl; vid.style.display = 'block'; img.style.display = 'none';
-    }
-  }
-
-  function setMediaFilter(filterClass, btn) {
-    currentFilterClass = filterClass;
-    document.querySelectorAll('#mediaEditorBox .filter-chip').forEach(c => c.classList.remove('active'));
-    btn.classList.add('active');
-    applyMediaStyles();
-  }
-
-  function updateBrightness() {
-    currentBrightness = document.getElementById('brightnessRange').value;
-    applyMediaStyles();
-  }
-
-  function applyMediaStyles() {
-    const img = document.getElementById('previewImg');
-    const vid = document.getElementById('previewVid');
-    img.className = currentFilterClass;
-    vid.className = currentFilterClass;
-    img.style.filter = `brightness(${currentBrightness}%)`;
-    vid.style.filter = `brightness(${currentBrightness}%)`;
-  }
-
-  function updateOverlayText() {
-    currentOverlayText = document.getElementById('stickerTextInput').value.trim();
-    const badge = document.getElementById('previewOverlayText');
-    if (currentOverlayText) { badge.innerText = currentOverlayText; badge.style.display = 'block'; }
-    else { badge.style.display = 'none'; }
-  }
-
-  function clearMedia() {
-    selectedMediaType = null; selectedMediaUrl = null;
-    currentFilterClass = 'f-none'; currentBrightness = 100; currentOverlayText = '';
-    document.getElementById('mediaEditorBox').style.display = 'none';
-    document.getElementById('photoInput').value = '';
-    document.getElementById('videoInput').value = '';
-  }
-
-  // VOICE DUBBING
-  async function toggleVoiceNote() {
-    const btn = document.getElementById('recPostVoiceBtn');
-    if (mediaRecorder && mediaRecorder.state === 'recording') {
-      mediaRecorder.stop(); btn.innerText = '🎙️ Dub'; btn.classList.remove('btn-red');
-      return;
-    }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      mediaRecorder = new MediaRecorder(stream);
-      audioChunks = [];
-      mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
-      mediaRecorder.onstop = () => {
-        const blob = new Blob(audioChunks, { type: 'audio/webm' });
-        recordedAudioUrl = URL.createObjectURL(blob);
-        document.getElementById('voiceStatus').style.display = 'block';
-        stream.getTracks().forEach(t => t.stop());
-      };
-      mediaRecorder.start();
-      btn.innerText = '⏹️ Stop'; btn.classList.add('btn-red');
-    } catch (err) { alert('Maayikroofoonii hayyami.'); }
-  }
-
-  // PUBLISH POST
-  function publishPost() {
-    const text = document.getElementById('postText').value.trim();
-    const lang = document.getElementById('postLang').value;
-    if (!text && !selectedMediaUrl && !recordedAudioUrl) {
-      alert('Barreeffama, Suuraa, ykn Viidiyoo galchi!'); return;
-    }
-    samplePosts.unshift({
-      id: Date.now(), author: 'Ati (Creator)', lang, text,
-      mediaType: selectedMediaType || 'none', mediaUrl: selectedMediaUrl || '',
-      filter: currentFilterClass, brightness: currentBrightness,
-      overlayText: currentOverlayText, audioUrl: recordedAudioUrl
-    });
-
-    document.getElementById('postText').value = '';
-    recordedAudioUrl = null;
-    document.getElementById('voiceStatus').style.display = 'none';
-    clearMedia();
-    closeP2V();
-    renderFeed();
-  }
-
   function renderFeed() {
-    const list = document.getElementById('feedList');
-    list.innerHTML = '';
-    samplePosts.forEach(p => {
-      const div = document.createElement('div');
-      div.className = 'post-card';
-      let mediaHTML = '';
-      if (p.mediaType === 'image') {
-        mediaHTML = `<div class="post-media-wrap">
-          <img src="${p.mediaUrl}" class="post-media ${p.filter}" style="filter:brightness(${p.brightness}%)" />
-          ${p.overlayText ? `<div class="overlay-text-badge">${p.overlayText}</div>` : ''}
-        </div>`;
-      } else if (p.mediaType === 'video') {
-        mediaHTML = `<div class="post-media-wrap">
-          <video src="${p.mediaUrl}" class="post-media ${p.filter}" style="filter:brightness(${p.brightness}%)" controls playsinline></video>
-          ${p.overlayText ? `<div class="overlay-text-badge">${p.overlayText}</div>` : ''}
-        </div>`;
-      }
-      div.innerHTML = `
-        <div class="post-header">
-          <div class="user-info">
-            <div class="avatar" style="background:linear-gradient(135deg,#2563eb,#7c3aed);">${p.author[0]}</div>
-            <div><div style="font-size:13px;font-weight:700;">${p.author}</div><span class="lang-tag">${p.lang}</span></div>
-          </div>
-          <button class="btn btn-gold btn-sm" onclick="openGiftModal('${p.author}')">🎁 Gift</button>
+    const feed = document.getElementById('feedScreen');
+    feed.innerHTML = '';
+    feedData.forEach((p, idx) => {
+      const slide = document.createElement('div');
+      slide.className = 'tiktok-slide';
+      const media = p.type === 'video'
+        ? `<video src="${p.url}" class="tiktok-media" loop autoplay muted playsinline onclick="this.muted=!this.muted"></video>`
+        : `<img src="${p.url}" class="tiktok-media" />`;
+
+      slide.innerHTML = `
+        ${media}
+        <div class="tiktok-gradient"></div>
+        <div class="right-actions">
+          <button class="action-btn" onclick="feedData[${idx}].likes++; this.querySelector('.action-label').innerText=feedData[${idx}].likes">
+            <div class="action-circle">❤️</div>
+            <span class="action-label">${p.likes}</span>
+          </button>
+          <button class="action-btn" onclick="const u=new SpeechSynthesisUtterance('${p.caption.replace(/'/g,'')}'); speechSynthesis.speak(u);">
+            <div class="action-circle" style="background:rgba(37,244,238,0.25);">🗣️</div>
+            <span class="action-label">Dubbisi</span>
+          </button>
+          <button class="action-btn" onclick="document.getElementById('giftTargetName').innerText='${p.author}'; openModal('giftModal')">
+            <div class="action-circle" style="background:rgba(245,158,11,0.25);">🎁</div>
+            <span class="action-label">Gift</span>
+          </button>
         </div>
-        ${p.text ? `<p style="font-size:14px;">${p.text}</p>` : ''}
-        ${mediaHTML}
-        ${p.audioUrl ? `<audio controls src="${p.audioUrl}" style="width:100%;height:34px;"></audio>` : ''}
+        <div class="bottom-info">
+          <div><span class="author-name">${p.author}</span> <span class="follow-tag">+ Follow</span></div>
+          <p class="caption-text">${p.caption}</p>
+          <div class="music-ticker">🎵 ${p.music}</div>
+        </div>
       `;
-      list.appendChild(div);
+      feed.appendChild(slide);
     });
   }
 
-  // LIVE FILTERS & SOUND MAGIC
-  function setLiveFilter(filterClass, btn) {
-    document.getElementById('liveVideo').className = filterClass;
-    document.querySelectorAll('#liveScreen .filter-chip').forEach(c => c.classList.remove('active'));
+  // ==========================================
+  // 1. PRO BEAUTY CAMERA & EFFECTS ENGINE
+  // ==========================================
+  async function toggleProCamera() {
+    const btn = document.getElementById('camPowerBtn');
+    const badge = document.getElementById('camStatusBadge');
+    const vid = document.getElementById('rawCamVideo');
+
+    if (camStream) {
+      camStream.getTracks().forEach(t => t.stop());
+      camStream = null;
+      if (camAnimId) cancelAnimationFrame(camAnimId);
+      btn.innerText = '📷 Kameraa Bani';
+      badge.innerText = '⚪ Kameraa Bani';
+      return;
+    }
+
+    try {
+      camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode }, audio: true });
+      vid.srcObject = camStream;
+      await vid.play();
+      btn.innerText = '⏹️ Cufi';
+      badge.innerText = '🟢 LIVE BEAUTY CAM';
+      startCameraRenderLoop();
+    } catch (e) {
+      alert('Mee kameraa fi maayikroofoonii hayyami!');
+    }
+  }
+
+  async function flipCamera() {
+    facingMode = facingMode === 'user' ? 'environment' : 'user';
+    if (camStream) {
+      await toggleProCamera();
+      await toggleProCamera();
+    }
+  }
+
+  function setCamFilter(f, btn) {
+    activeCamFilter = f;
+    document.querySelectorAll('#camFilterRow .chip').forEach(c => c.classList.remove('active'));
     btn.classList.add('active');
   }
 
-  function testVoiceMagic() {
-    const pitch = parseFloat(document.getElementById('voicePitchMode').value);
-    const u = new SpeechSynthesisUtterance('VoxBridge Sound Magic active!');
-    u.pitch = pitch;
-    window.speechSynthesis.cancel();
-    window.speechSynthesis.speak(u);
+  function setCamEffect(ef, btn) {
+    activeCamEffect = ef;
+    document.querySelectorAll('#camEffectRow .chip').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
   }
 
-  function playSoundEffect(type) {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.connect(gain); gain.connect(ctx.destination);
-    const now = ctx.currentTime;
-    if (type === 'magic') {
-      osc.type = 'sine'; osc.frequency.setValueAtTime(450, now);
-      osc.frequency.exponentialRampToValueAtTime(1250, now + 0.4);
-      gain.gain.setValueAtTime(0.25, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
-      osc.start(now); osc.stop(now + 0.4);
-    } else if (type === 'drum') {
-      osc.type = 'triangle'; osc.frequency.setValueAtTime(140, now);
-      osc.frequency.exponentialRampToValueAtTime(40, now + 0.3);
-      gain.gain.setValueAtTime(0.5, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
-      osc.start(now); osc.stop(now + 0.3);
-    } else {
-      osc.type = 'square'; osc.frequency.setValueAtTime(type === 'laugh' ? 520 : 320, now);
-      gain.gain.setValueAtTime(0.15, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
-      osc.start(now); osc.stop(now + 0.25);
-    }
-  }
+  function startCameraRenderLoop() {
+    const vid = document.getElementById('rawCamVideo');
+    const canvas = document.getElementById('camCanvas');
+    const ctx = canvas.getContext('2d');
 
-  async function toggleLiveStream() {
-    const btn = document.getElementById('startLiveBtn');
-    const badge = document.getElementById('liveStateBadge');
-    const video = document.getElementById('liveVideo');
-    if (liveStream) {
-      liveStream.getTracks().forEach(t => t.stop()); liveStream = null; video.srcObject = null;
-      if (recognition) recognition.stop();
-      badge.innerText = 'OFFLINE'; btn.innerText = '📹 Go Live'; btn.className = 'btn btn-green';
-      return;
-    }
-    try {
-      liveStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-      video.srcObject = liveStream;
-      badge.innerText = '🔴 LIVE'; btn.innerText = '⏹️ Stop'; btn.className = 'btn btn-red';
-      document.getElementById('viewerCount').innerText = Math.floor(Math.random() * 45) + 12;
+    function render(now) {
+      if (!camStream) return;
+      const t = now / 1000;
+      ctx.save();
 
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (SR) {
-        recognition = new SR(); recognition.continuous = true; recognition.interimResults = true;
-        recognition.onresult = async (e) => {
-          const text = e.results[e.results.length - 1][0].transcript;
-          document.getElementById('liveOriginalText').innerText = '🎙️ ' + text;
-          const target = document.getElementById('liveTargetLang').value.split('-')[0];
-          const res = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=om|${target}`);
-          const data = await res.json();
-          if (data?.responseData?.translatedText) {
-            document.getElementById('liveTranslatedText').innerText = '🌍 ' + data.responseData.translatedText;
-          }
-        };
-        recognition.start();
+      // Mirror front camera
+      if (facingMode === 'user') {
+        ctx.translate(canvas.width, 0);
+        ctx.scale(-1, 1);
       }
-    } catch (err) { alert('Kameraa fi Maayikroofoonii hayyami.'); }
-  }
 
-  // GIFTS & INTERNATIONAL PAYOUTS
-  function openGiftModal(name) {
-    activeGiftTarget = name;
-    document.getElementById('giftTargetName').innerText = name;
-    openModal('giftModal');
-  }
+      // Apply Beauty & HD Cleaning Filters
+      if (activeCamFilter === 'beauty') ctx.filter = 'brightness(1.14) contrast(1.06) saturate(1.22) blur(0.35px)';
+      else if (activeCamFilter === 'hdclean') ctx.filter = 'brightness(1.1) contrast(1.25) saturate(1.15)';
+      else if (activeCamFilter === 'golden') ctx.filter = 'sepia(0.28) brightness(1.1) saturate(1.38)';
+      else if (activeCamFilter === 'neon') ctx.filter = 'hue-rotate(35deg) saturate(1.6) contrast(1.2)';
+      else if (activeCamFilter === 'cinema') ctx.filter = 'grayscale(1) contrast(1.35) brightness(1.05)';
+      else ctx.filter = 'none';
 
-  function sendGift(label, cost) {
-    if (userCoins < cost) { closeModal('giftModal'); openModal('buyCoinsModal'); return; }
-    userCoins -= cost;
-    userDiamonds += Math.round(cost * 0.7);
-    syncUI(); closeModal('giftModal');
-    const el = document.createElement('div');
-    el.className = 'float-gift'; el.innerText = label.split(' ')[0];
-    document.querySelector('.app-shell').appendChild(el);
-    setTimeout(() => el.remove(), 2000);
-  }
+      ctx.drawImage(vid, 0, 0, canvas.width, canvas.height);
+      ctx.restore();
 
-  function addCoins(amount) {
-    userCoins += amount; syncUI(); closeModal('buyCoinsModal');
-    alert(`✅ ${amount} Coins guuttatteetta!`);
-  }
-
-  function requestCashOut() {
-    if (userDiamonds <= 0) { alert('Diamonds baafamu hin jiru!'); return; }
-    const method = document.getElementById('payoutMethod').value;
-    const acc = document.getElementById('payoutAccountInput').value.trim();
-    if (!acc) { alert('Mee lakkoofsa herregaa ykn teessoo kaffaltii barreessi!'); return; }
-    const usdVal = (userDiamonds * 0.02).toFixed(2);
-    const etbVal = Math.round(userDiamonds * 2.5);
-    alert(`✅ Milkaa'eera!\nGaaffiin baafannaa ${userDiamonds} Diamonds ($${usdVal} USD / ${etbVal} ETB) gara ${method} (${acc}) ergameera!`);
-    userDiamonds = 0;
-    document.getElementById('payoutAccountInput').value = '';
-    syncUI(); closeModal('cashOutModal');
-  }
-
-  syncUI();
-  renderFeed();
-</script>
-</body>
-</html>
+      // Draw AR Effects & Stickers on top
+      ctx.save();
+      if (activeCamEffect === 'sparkles') {
+        ctx.font = '26px sans-serif';
+        for (let i = 0; i < 6; i++) {
+          const x = (Math.sin(t * 2 + i) * 0.4 + 0.5) * canvas.width;
+          const y = ((t * 60 + i * 75) % canvas.height);
+          ctx.fillText('✨', x, y);
+        }
+      } else if (activeCamEffect === 'crown') {
+        ctx.font = '64px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('👑', canvas.width / 2, 115 + Math.sin(t * 4) * 5);
+      } else if (activeCamEffect === 'glasses') {
+        ctx.font = '74px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('😎', canvas.width / 2, 200);
+      } else if (activeCamEffect === 'hearts') {
+        ctx.font = '28px sans-serif';
+        for (let i = 0; i < 5; i++) {
+          const x = 40 + i * 70;
+          const y = canvas.height - ((t * 80 + i * 9
